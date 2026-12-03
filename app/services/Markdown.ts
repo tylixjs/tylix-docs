@@ -8,6 +8,9 @@
  * - `## Heading` and `### Heading` get ids and anchor links, and are
  *   returned as the page's table of contents.
  * - GitHub-style callouts: `> [!NOTE]`, `> [!TIP]`, `> [!WARNING]`, `> [!DANGER]`.
+ * - A fence with the language `icon-gallery` (and no body) renders every
+ *   icon in tylix-icons as a searchable grid; Site.tyx filters it and copies
+ *   an icon's import line on click.
  * - Raw HTML in the source is escaped, never passed through.
  */
 
@@ -15,6 +18,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { Marked, type Tokens } from "marked";
 import { createHighlighter, type Highlighter, type ShikiTransformer } from "shiki";
+import { icons as iconData } from "tylix-icons/data";
 
 export interface TocItem {
     id: string;
@@ -34,18 +38,20 @@ const SHIKI_DIR = path.resolve(process.cwd(), "resources/shiki");
 const LANGS = [
     "javascript", "typescript", "jsx", "tsx", "json", "bash", "shellscript", "html", "css",
     "vue", "svelte", "diff", "yaml", "sql", "ini", "dotenv", "markdown", "docker", "toml",
+    "rust", "nginx",
 ] as const;
 
 const ALIASES: Record<string, string> = {
     js: "javascript", ts: "typescript", sh: "bash", shell: "bash", zsh: "bash",
     console: "bash", env: "dotenv", yml: "yaml", md: "markdown", dockerfile: "docker",
+    rs: "rust", systemd: "ini",
 };
 
 const LANG_LABELS: Record<string, string> = {
     tyx: "Tylix", javascript: "JavaScript", typescript: "TypeScript", jsx: "JSX", tsx: "TSX",
     json: "JSON", bash: "Terminal", html: "HTML", css: "CSS", vue: "Vue", svelte: "Svelte",
     diff: "Diff", yaml: "YAML", sql: "SQL", dotenv: ".env", ini: "INI", text: "Text",
-    docker: "Dockerfile", toml: "TOML", markdown: "Markdown",
+    docker: "Dockerfile", toml: "TOML", markdown: "Markdown", rust: "Rust", nginx: "nginx",
 };
 
 let highlighterPromise: Promise<Highlighter> | null = null;
@@ -112,6 +118,49 @@ const COPY_ICON =
 
 const CALLOUTS: Record<string, string> = { NOTE: "Note", TIP: "Tip", WARNING: "Warning", DANGER: "Danger", IMPORTANT: "Important" };
 
+const SEARCH_ICON =
+    '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
+
+// The frontends an icon's import can be copied for: [id, label].
+const ICON_TARGETS = [["tyx", ".tyx"], ["react", "React"], ["vue", "Vue"], ["svelte", "Svelte"], ["angular", "Angular"]];
+
+let galleryCache: string | null = null;
+
+/**
+ * Every icon in tylix-icons as a grid of buttons. Each button carries the
+ * component name (data-icon) and a lowercase search key (data-icon-key);
+ * Site.tyx filters on the key and copies the name. The SVG markup comes
+ * from the package itself, so the page always matches the installed version.
+ */
+function iconGallery(): string {
+    if (galleryCache) return galleryCache;
+    const names = Object.keys(iconData).sort((a, b) => a.localeCompare(b));
+    const cells = names
+        .map((name) => {
+            const component = `Icon${name}`;
+            const key = `${name} ${name.replace(/([a-z0-9])([A-Z])/g, "$1 $2")}`.toLowerCase();
+            return (
+                `<button type="button" class="doc-icon" data-icon="${component}" data-icon-key="${escapeHtml(key)}" title="Copy the import for ${component}">` +
+                `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${iconData[name]}</svg>` +
+                `<span>${component}</span></button>`
+            );
+        })
+        .join("");
+    galleryCache =
+        `<div class="doc-icons" data-icon-gallery>` +
+        `<div class="doc-icons-bar"><label class="doc-icons-search">${SEARCH_ICON}` +
+        `<input type="search" data-icon-filter placeholder="Search ${names.length} icons, e.g. bell, arrow, user" aria-label="Search icons" autocomplete="off" spellcheck="false" /></label>` +
+        `<span class="doc-icons-count" data-icon-count aria-live="polite">${names.length} icons</span></div>` +
+        `<div class="doc-icons-targets" role="group" aria-label="Copy the import for">` +
+        ICON_TARGETS.map(([id, label], i) => `<button type="button" data-icon-target="${id}" aria-pressed="${i === 0}">${label}</button>`).join("") +
+        `</div>` +
+        `<p class="doc-icons-hint">Click an icon to copy its import line for the frontend picked above.</p>` +
+        `<div class="doc-icons-grid">${cells}</div>` +
+        `<p class="doc-icons-empty" data-icon-empty hidden>No icon matches. Try a shorter word, or draw your own with <code>npx tylix make:icon</code>.</p>` +
+        `</div>\n`;
+    return galleryCache;
+}
+
 function plain(text: string) {
     return text.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'");
 }
@@ -153,6 +202,12 @@ export async function renderMarkdown(source: string, opts: { anchors?: boolean }
 
             code({ text, lang: info }: Tokens.Code) {
                 const { lang, title, lines } = parseFenceInfo(info);
+                if (lang === "icon-gallery") {
+                    // Every icon name goes into the search index, so searching
+                    // the docs for "bell" finds this page.
+                    sections[sections.length - 1].text += " " + Object.keys(iconData).join(" ");
+                    return iconGallery();
+                }
                 const known = lang === "tyx" || loaded.has(lang);
                 const isShell = lang === "bash";
                 // In a terminal block, a "$ " prompt goes before each command:

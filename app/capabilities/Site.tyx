@@ -4,9 +4,13 @@ capability Site
 //   Site.searchOpen, Site.openSearch(), Site.closeSearch()
 //   ⌘K / Ctrl K and "/" open search; Esc closes it.
 //   Copy buttons on every highlighted code block ([data-copy]).
+//   The icon gallery on /docs/icons ([data-icon-gallery]): the search box
+//   filters it, the frontend buttons pick the import path, and clicking an
+//   icon copies its import line.
 
 state
   searchOpen: false
+  iconTarget: "tyx"
 
 action
   openSearch() {
@@ -48,6 +52,60 @@ action
     }, 1600)
   }
 
+  filterIcons(input) {
+    const gallery = input.closest("[data-icon-gallery]")
+    if not gallery {
+      return null
+    }
+    const words = input.value.toLowerCase().trim().split(" ").filter(Boolean)
+    let shown = 0
+    for (const cell of gallery.querySelectorAll("[data-icon]")) {
+      const key = cell.getAttribute("data-icon-key")
+      const match = words.every((word) => key.includes(word))
+      cell.hidden = not match
+      if match {
+        shown = shown + 1
+      }
+    }
+    const count = gallery.querySelector("[data-icon-count]")
+    if count {
+      count.textContent = shown is 1 ? "1 icon" : `${shown} icons`
+    }
+    const empty = gallery.querySelector("[data-icon-empty]")
+    if empty {
+      empty.hidden = shown > 0
+    }
+  }
+
+  pickIconTarget(button) {
+    this.iconTarget = button.getAttribute("data-icon-target")
+    const group = button.closest("[data-icon-gallery]")
+    for (const other of group.querySelectorAll("[data-icon-target]")) {
+      other.setAttribute("aria-pressed", String(other is button))
+    }
+  }
+
+  async copyIcon(cell) {
+    const name = cell.getAttribute("data-icon")
+    const from = this.iconTarget is "tyx" ? "tylix-icons" : `tylix-icons/${this.iconTarget}`
+    try {
+      await navigator.clipboard.writeText(`import { ${name} } from "${from}"`)
+    } catch (err) {
+      return null
+    }
+    const label = cell.querySelector("span")
+    cell.classList.add("is-done")
+    if label {
+      label.textContent = "Copied"
+    }
+    setTimeout(() => {
+      cell.classList.remove("is-done")
+      if label {
+        label.textContent = name
+      }
+    }, 1200)
+  }
+
 init
   async {
     document.addEventListener("keydown", (event) => {
@@ -72,6 +130,22 @@ init
       const button = event.target.closest("[data-copy]")
       if button {
         this.copyFrom(button)
+        return null
+      }
+      const target = event.target.closest("[data-icon-target]")
+      if target {
+        this.pickIconTarget(target)
+        return null
+      }
+      const icon = event.target.closest("[data-icon]")
+      if icon {
+        this.copyIcon(icon)
+      }
+    })
+
+    document.addEventListener("input", (event) => {
+      if event.target.matches("[data-icon-filter]") {
+        this.filterIcons(event.target)
       }
     })
   }

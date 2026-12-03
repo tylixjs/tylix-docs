@@ -52,7 +52,27 @@ Workers claim each job atomically, so several workers never run the same job.
 
 ## Scheduled tasks
 
-Tasks in `app/schedule.ts` run under `npx tylix schedule:work`.
+Tasks live in `app/schedule.ts` and run under `npx tylix schedule:work`:
+
+```ts title="app/schedule.ts"
+import type { Scheduler } from "@tylix/core";
+import { dispatch } from "@tylix/core";
+import { AuthSession } from "./models/AuthSession.js";
+
+export async function schedule(scheduler: Scheduler) {
+  // Every day at 03:00, server local time (24-hour "HH:MM").
+  scheduler.daily("03:00", async () => {
+    await AuthSession.where("expires_at", "<", new Date().toISOString()).delete();
+  });
+
+  // Every five minutes: "30s", "5m", "1h".
+  scheduler.every("5m", async () => {
+    await dispatch("SyncInventory", {});
+  });
+}
+```
+
+Keep a task short: for slow work, `dispatch()` a job from the task and let `queue:work` run it with retries. Run exactly one `schedule:work` per app, or each task runs once per scheduler. A Rust app registers its tasks in `server/src/schedule.rs` instead ([Rust backend](/docs/rust#seeders-and-scheduled-tasks)).
 
 ## Channels
 
@@ -61,7 +81,9 @@ npx tylix make:channel chat
 npx tylix channels:work
 ```
 
-`make:channel` writes a channel and a demo page. `broadcast()` from anywhere in the app relays through `npx tylix channels:work` to connected browsers.
+`make:channel` writes a channel in `app/channels.ts` and a demo page. `broadcast()` from a route, job or observer relays through `npx tylix channels:work` to connected browsers, which join with `useChannel("chat")`.
+
+[Channels (realtime)](/docs/channels) covers the backend handlers, `useChannel` in `.tyx`, React, Vue, Svelte and Angular, the store drivers, and running the channel server behind nginx with TLS.
 
 ## Cache and the shared store
 

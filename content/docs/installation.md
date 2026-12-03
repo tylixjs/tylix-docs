@@ -20,6 +20,7 @@ The installer asks a few questions:
 | Question | Options |
 | --- | --- |
 | Frontend | **Tylix** (`.tyx` pages), React, Vue, Svelte, Angular |
+| Backend | **Node** or **Rust** (`.tyx` frontend only; see [Rust backend](/docs/rust)). Also `--backend rust` |
 | Language | JavaScript or TypeScript |
 | Database | SQLite, PostgreSQL, MySQL, MariaDB, CockroachDB, MongoDB |
 | Styling | Tailwind CSS or plain CSS |

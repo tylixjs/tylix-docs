@@ -15,6 +15,7 @@
       { "slug": "pages", "title": "Pages" },
       { "slug": "templates", "title": "Template syntax" },
       { "slug": "components", "title": "Components" },
+      { "slug": "icons", "title": "Icons", "badge": "New" },
       { "slug": "capabilities", "title": "Capabilities" },
       { "slug": "routing", "title": "Routing & layouts" }
     ]
@@ -23,12 +24,14 @@
     "title": "Backend",
     "items": [
       { "slug": "api-routes", "title": "API routes & controllers" },
+      { "slug": "rust", "title": "Rust backend", "badge": "New" },
       { "slug": "database", "title": "Database & ORM" },
       { "slug": "migrations", "title": "Migrations" },
       { "slug": "validation", "title": "Validation" },
       { "slug": "authentication", "title": "Authentication" },
       { "slug": "permissions", "title": "Roles & permissions", "badge": "New" },
       { "slug": "background-jobs", "title": "Queues, schedules & channels" },
+      { "slug": "channels", "title": "Channels (realtime)", "badge": "New" },
       { "slug": "logging", "title": "Logging & observability" },
       { "slug": "pdf", "title": "PDF documents" },
       { "slug": "excel", "title": "Excel & CSV" }

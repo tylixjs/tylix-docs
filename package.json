@@ -28,7 +28,7 @@
     "@tylix/shared": "^2.1.1",
     "marked": "^15.0.12",
     "shiki": "^3.23.0",
-    "tylix-icons": "^2.1.1"
+    "tylix-icons": "^2.4.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

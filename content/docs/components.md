@@ -92,3 +92,7 @@ template
 ## Packages
 
 Any npm package can ship `.tyx` components. It only needs a `tylix-components.json` manifest that maps each exported name to a `.tyx` file. There's no bundler or `exports` map to configure.
+
+## Icons
+
+Every app includes `tylix-icons`: 571 outline icons as `.tyx` components (`import { IconBell } from "tylix-icons"`). Browse and search them all, and copy their imports, on the [Icons](/docs/icons) page.
