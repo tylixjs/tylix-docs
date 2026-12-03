@@ -270,6 +270,8 @@ npx tylix migrate
 sudo systemctl restart my-app my-app-channels my-app-queue my-app-schedule
 ```
 
+To show visitors a "Down for maintenance" page while the database changes, wrap the migration in `npx tylix off` and `npx tylix on`. See [Maintenance mode](/docs/maintenance#a-release-with-maintenance-mode).
+
 ### Checking it
 
 ```bash

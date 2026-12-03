@@ -51,6 +51,7 @@
     "title": "Production",
     "items": [
       { "slug": "deployment", "title": "Deployment" },
+      { "slug": "maintenance", "title": "Maintenance mode", "badge": "New" },
       { "slug": "pwa", "title": "Installable apps (PWA)", "badge": "New" },
       { "slug": "contributing", "title": "Contributing" }
     ]

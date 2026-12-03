@@ -17,6 +17,15 @@ New apps from `create-tylix` already have the CLI. Run it with `npx tylix`, or t
 | `npx tylix doctor` | Check the project, settings (and where each comes from), database and frontend |
 | `npx tylix tinker [--eval "..."]` | A REPL with your models, services and routes |
 
+## Maintenance mode
+
+| Command | |
+| --- | --- |
+| `npx tylix off [--message "..."] [--retry <s>] [--password[=<pw>]] [--allow <ip>]` | Take the site offline: pages get a 503 "Down for maintenance" page, the API 503 JSON. Alias `down` |
+| `npx tylix on` | Bring it back. Alias `up` |
+
+Running servers notice within a second; nothing restarts. See [Maintenance mode](/docs/maintenance).
+
 ## Database
 
 | Command | |

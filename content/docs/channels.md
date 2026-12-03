@@ -22,7 +22,7 @@ Channels run in their own process, the **channel server**, started with `npx tyl
     │                                          │  │  "channels" topic in the store
     └──── messages to everyone in "chat" ◀─────┘  │  (database or Redis)
                                                   │
- API route, job, observer ── broadcast("chat") ───┘
+ API route, job, task ────── broadcast("chat") ───┘
 ```
 
 - A browser connects to `ws://<page host>:<CHANNELS_PORT>/<channel name>`, or `wss://` when the page is on `https`. Tylix writes the port into every page, so the browser code only needs the channel's name.
@@ -118,7 +118,7 @@ This list is per channel server. With several channel servers, keep shared state
 
 ## Broadcasting from the app (backend)
 
-`broadcast()` from `@tylix/core` sends to everyone on a channel from the app's code: an API route, a controller, a job, an observer, or Tinker.
+`broadcast()` from `@tylix/core` sends to everyone on a channel from the app's code: an API route, a controller, a job, a scheduled task, an observer, or Tinker. (Scheduled tasks in a Node app need 2.4.1 or later; before that, `schedule:work` didn't open the shared store, so its broadcasts reached no browser.)
 
 ```ts
 import { broadcast } from "@tylix/core";

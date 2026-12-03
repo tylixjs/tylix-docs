@@ -72,6 +72,8 @@ export async function schedule(scheduler: Scheduler) {
 }
 ```
 
+Tasks can use the cache and `broadcast()` to [channels](/docs/channels): `schedule:work` opens the same store as the web server (since 2.4.1; before that, a task's cache writes and broadcasts stayed inside the scheduler process).
+
 Keep a task short: for slow work, `dispatch()` a job from the task and let `queue:work` run it with retries. Run exactly one `schedule:work` per app, or each task runs once per scheduler. A Rust app registers its tasks in `server/src/schedule.rs` instead ([Rust backend](/docs/rust#seeders-and-scheduled-tasks)).
 
 ## Channels
