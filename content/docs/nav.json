@@ -25,6 +25,8 @@
     "items": [
       { "slug": "api-routes", "title": "API routes & controllers" },
       { "slug": "rust", "title": "Rust backend", "badge": "New" },
+      { "slug": "go", "title": "Go backend", "badge": "New" },
+      { "slug": "coming-from-gin", "title": "Coming from Gin, Echo or Fiber" },
       { "slug": "database", "title": "Database & ORM" },
       { "slug": "migrations", "title": "Migrations" },
       { "slug": "validation", "title": "Validation" },

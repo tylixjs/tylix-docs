@@ -38,20 +38,20 @@ const SHIKI_DIR = path.resolve(process.cwd(), "resources/shiki");
 const LANGS = [
     "javascript", "typescript", "jsx", "tsx", "json", "bash", "shellscript", "html", "css",
     "vue", "svelte", "diff", "yaml", "sql", "ini", "dotenv", "markdown", "docker", "toml",
-    "rust", "nginx",
+    "rust", "nginx", "go",
 ] as const;
 
 const ALIASES: Record<string, string> = {
     js: "javascript", ts: "typescript", sh: "bash", shell: "bash", zsh: "bash",
     console: "bash", env: "dotenv", yml: "yaml", md: "markdown", dockerfile: "docker",
-    rs: "rust", systemd: "ini",
+    rs: "rust", systemd: "ini", golang: "go",
 };
 
 const LANG_LABELS: Record<string, string> = {
     tyx: "Tylix", javascript: "JavaScript", typescript: "TypeScript", jsx: "JSX", tsx: "TSX",
     json: "JSON", bash: "Terminal", html: "HTML", css: "CSS", vue: "Vue", svelte: "Svelte",
     diff: "Diff", yaml: "YAML", sql: "SQL", dotenv: ".env", ini: "INI", text: "Text",
-    docker: "Dockerfile", toml: "TOML", markdown: "Markdown", rust: "Rust", nginx: "nginx",
+    docker: "Dockerfile", toml: "TOML", markdown: "Markdown", rust: "Rust", nginx: "nginx", go: "Go",
 };
 
 let highlighterPromise: Promise<Highlighter> | null = null;
