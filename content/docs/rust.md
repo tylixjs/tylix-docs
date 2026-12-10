@@ -1,9 +1,17 @@
 ---
 title: Rust backend
-description: Write your app's API, auth, jobs, seeders, scheduled tasks and channels in Rust, while keeping .tyx pages, migrations and the Tylix CLI. One release binary serves the API and the pages.
+description: Write your app's API, auth, jobs, seeders, scheduled tasks and channels in Rust, with .tyx, React, Vue, Svelte or Angular pages, migrations and the Tylix CLI. One release binary serves the API and the pages.
 ---
 
-With `backend: "rust"`, your app's server code is a Rust crate built on the `tylix` crate. Everything else stays the same: the `.tyx` pages, the database and its migrations, `.env`, and the CLI (`npx tylix dev`, `build`, `start`, `migrate`, `tinker`). In production, one binary serves the API and the pages.
+With `backend: "rust"`, your app's server code is a Rust crate built on the `tylix` crate. Everything else stays the same: the pages (`.tyx`, or React, Vue, Svelte or Angular), the database and its migrations, `.env`, and the CLI (`npx tylix dev`, `build`, `start`, `migrate`, `test`, `tinker`). In production, one binary serves the API and the pages.
+
+```stack
+tylix rust | .tyx pages on Rust
+tylix react rust | React on Rust
+tylix vue rust | Vue on Rust
+tylix svelte rust | Svelte on Rust
+tylix angular rust | Angular on Rust
+```
 
 ```rust title="server/src/routes/mod.rs"
 use tylix::prelude::*;
@@ -45,7 +53,7 @@ The page doesn't know or care which backend answered. The route's Rust types bec
 | | Node backend | Rust backend |
 | --- | --- | --- |
 | API code | TypeScript or JavaScript in `app/` | Rust in `server/` |
-| Pages | `.tyx`, React, Vue, Svelte, Angular | `.tyx` only, for now |
+| Pages | `.tyx`, React, Vue, Svelte, Angular | The same: `.tyx`, React, Vue, Svelte, Angular (since 2.5.0) |
 | Databases | SQLite, PostgreSQL, MySQL, MariaDB, CockroachDB, MongoDB | The same without MongoDB |
 | Production | `npx tylix start --workers auto` (one process per core) | One multi-threaded binary with the pages inside |
 | Migrations | TypeScript / JavaScript | TypeScript / JavaScript: `npx tylix migrate` runs them for both |
@@ -79,7 +87,15 @@ xcode-select --install               # macOS
 npm create tylix@latest my-app -- --backend rust
 ```
 
-Or run `npm create tylix@latest` and pick **Rust** when asked for the backend. The Rust backend works with the native `.tyx` frontend and every database except MongoDB; the installer stops with a message if you combine it with another frontend or MongoDB.
+Or run `npm create tylix@latest` and pick **Rust** when asked for the backend. The Rust backend works with every frontend and every database except MongoDB (the installer stops with a message if you pick MongoDB):
+
+```bash
+npm create tylix@latest my-app -- --backend rust --frontend vue     # or react, svelte, angular
+```
+
+![The Vue starter on the Rust backend, with Tylix, Vue and Rust in its "Built with" row.](/img/docs/starter-vue-rust.webp "Vue on Rust. The API is in server/, the pages in app/views.")
+
+For React, Vue, Svelte and Angular on Rust (server rendering included), see [React, Vue, Svelte & Angular](/docs/frontends).
 
 ```bash
 cd my-app
@@ -106,6 +122,7 @@ my-app/
 │   ├── build.rs            packs the pages and public/ into release builds
 │   └── src/
 │       ├── main.rs         the App: auth, routes, jobs, seeders, schedule
+│       ├── tests.rs        API tests (npx tylix test)
 │       ├── routes/         mod.rs, posts.rs, uploads.rs, ...
 │       ├── jobs/           background jobs
 │       ├── seeders/        db:seed
@@ -125,12 +142,19 @@ mod jobs;
 mod routes;
 mod schedule;
 mod seeders;
+#[cfg(test)]
+mod tests;
 
 // The pages and public/ files `tylix build` compiled (empty in debug
 // builds, where `tylix dev` serves them).
 static PACK: &[u8] = tylix::include_pack!();
 
 fn main() {
+    app().run();
+}
+
+// main runs it; the tests in tests.rs build it too.
+pub fn app() -> tylix::App {
     tylix::App::new()
         .pack(PACK)
         .auth()                       // sign-up, login, sessions, password reset, OAuth
@@ -138,9 +162,10 @@ fn main() {
         .jobs(jobs::all)              // tylix queue:work
         .seeders(seeders::all)        // tylix db:seed
         .schedule(schedule::all)      // tylix schedule:work
-        .run();
 }
 ```
+
+Apps made before Tylix 2.5 build the `App` inside `main` and end with `.run();`. That still works; move the chain into `fn app()` to write tests.
 
 | `App` method | |
 | --- | --- |
@@ -657,7 +682,83 @@ tylix::App::new()
 ctx.broadcast("posts", &json!({ "type": "created", "id": 7 })).await?;
 ```
 
-Pages join with `useChannel("chat")`, unchanged. See [Channels](/docs/channels) for handlers, the frontend side and nginx.
+Pages join with `useChannel("chat")`, unchanged. See [Channels](/docs/channels) for handlers, the frontend side and nginx. `npx tylix make:channel chat` adds a channel to `server/src/channels.rs`.
+
+## PDF and Excel
+
+```rust title="server/src/pdfs/invoice.rs"
+use tylix::documents::{Format, Pdf, column, table};
+
+pub fn invoice(items: &[InvoiceItem]) -> Pdf {
+    Pdf::new()
+        .title("Invoice")
+        .page_numbers()
+        .h1("Invoice")
+        .table(
+            table(items)
+                .col("Item", "name")
+                .add(column("Price", "price").format(Format::Currency).align("right"))
+                .zebra(),
+        )
+}
+```
+
+```rust
+async fn download(ctx: Ctx) -> Result<Response, Error> {
+    let items = /* ... */;
+    ctx.download(&invoice(&items), "invoice.pdf").await
+}
+
+let book = Workbook::new().sheet(sheet("Orders").col("Order", "id").rows(&rows));
+ctx.download(&book, "orders.xlsx").await
+```
+
+Mixed content goes in `items![...]`: `stack(items![h2("Acme"), "1 Main Street", qr(url, 72.0)])`. Anything without a method of its own is set with `.set(key, value)`, using the key the JavaScript description has.
+
+The builders make the same description `@tylix/pdf` and `@tylix/excel` render in Node, so a document comes out the same from every backend. Rendering runs in a Node worker the binary starts on the first document and keeps (two at most, stopped after five idle minutes), so production needs Node next to the binary. `ctx.download_with(&doc, name, DownloadOptions { inline: true, ..Default::default() })` shows it in the browser instead, `ctx.attachment(&doc, name)` makes a mail attachment, and `ctx.documents().read_xlsx(&bytes, None)` reads a workbook back into rows. See [PDF documents](/docs/pdf) and [Excel & CSV](/docs/excel) for what a document can hold.
+
+## Testing
+
+```rust title="server/src/tests.rs"
+use tylix::db::row;
+use tylix::prelude::json;
+use tylix::testing::Client;
+
+#[tokio::test]
+async fn posts() {
+    let c = Client::new(crate::app).await;
+    c.get("/api/posts").await.assert_status(401);
+
+    let user = c.db().table("users")
+        .create(row! { "name" => "Ada", "email" => "ada@example.com", "password" => "x" })
+        .await
+        .unwrap();
+
+    let res = c.post("/api/posts", json!({ "title": "Hello", "body": "..." }))
+        .as_user(user["id"].clone())
+        .await;
+    res.assert_status(201);
+    assert_eq!(res.get("title"), "Hello");
+}
+```
+
+```bash
+npx tylix test          # cargo test in server/ (and your Node tests, if any)
+```
+
+`Client::new(crate::app)` builds the app from its folder and sends requests to it in-process, through the same middleware and auth as real ones, on your real database. Each test runs in a transaction rolled back when the client is dropped, so tests leave nothing behind (MySQL can't roll back schema changes). In tests:
+
+| | |
+| --- | --- |
+| `.as_user(id)` | Makes the request as that user (a short-lived access token signed with the app's keys) |
+| `.header(name, value)`, `.json(body)`, `.bytes(body)` | The rest of the request; await it to send it |
+| `res.status`, `res.get("data.title")`, `res.parse::<T>()`, `res.assert_status(201)` | The answer |
+| `c.db()` | Queries of your own, inside the test's transaction |
+| `c.mail()`, `c.mail_to(address)` | Mail is faked: the messages the app sent |
+| `c.dispatched("SendInvoice")` | The jobs the app queued (nothing runs them) |
+| `c.finish().await` | Rolls back now instead of when the client drops |
+
+The mode is `test` (so `.env.test` is read) and the store `memory`, unless you set them; `Client::with(app, Options { env, dir, keep_data })` changes that. Clients in one test binary run one at a time, so tests never see each other's data.
 
 ## Generators
 
@@ -669,6 +770,10 @@ The `make:*` commands write Rust in a Rust app:
 | `npx tylix make:api Report --method=get --path=/api/report` | `server/src/routes/report.rs` with one handler, registered in `routes/mod.rs` |
 | `npx tylix make:service Billing` | `server/src/services/billing.rs` |
 | `npx tylix make:job SendInvoice` | `server/src/jobs/send_invoice.rs`, registered in `jobs/mod.rs` |
+| `npx tylix make:channel chat` | The channel in `server/src/channels.rs`, and a demo page |
+| `npx tylix make:pdf Invoice` | `server/src/pdfs/invoice.rs`, a `Pdf` builder |
+| `npx tylix make:export Orders` | `server/src/exports/orders.rs`, a `Workbook` builder |
+| `npx tylix make:mail Welcome` | `resources/mail/welcome.html` |
 | `npx tylix make:migration add_sku_to_products` | A migration, as for Node |
 | `npx tylix make:page`, `make:component`, `make:capability` | `.tyx` files, as for Node |
 
@@ -710,6 +815,12 @@ server/target/release/my-app       one file: API + pages + public/ + mail views
 (The name is your crate's name from `server/Cargo.toml`; with `CARGO_TARGET_DIR` set, it's under that folder.)
 
 `tylix start` runs that binary with `NODE_ENV=production`. It's a single multi-threaded process, so there's no `--workers`.
+
+With a React, Vue, Svelte or Angular frontend the binary carries the built frontend (`dist/client`) too. Server rendering needs Node 22 and `dist/server` next to it, for the render workers the binary starts; with `ssr: false` the binary is all you deploy. See [Server rendering on Rust and Go](/docs/frontends#on-rust-and-go-render-workers).
+
+`npx tylix deploy:init docker` (or `fly`, `render`, `railway`, `pm2`) writes the files for a host. The Dockerfile's build stage has Rust and a C compiler for `tylix build`, and only the release binary goes into the image, next to Node (which runs migrations and the documents worker).
+
+`npx tylix check` runs `cargo check` on `server/` along with the `.tyx` checks, so one command gates CI (`--no-backend` skips the Rust part).
 
 ### Running the binary yourself
 
@@ -771,7 +882,6 @@ The binary reads the same settings as Node: defaults, then `.tylix/config.json` 
 
 ## Not supported yet
 
-- React, Vue, Svelte and Angular frontends: they need the Node backend for server rendering and sessions.
 - MongoDB.
 - Permission rules written in JavaScript (`app/permissions`): write them with `App::permission_rule`.
 - Model observers: they only run for writes made by Node code.

@@ -10,11 +10,12 @@ New apps from `create-tylix` already have the CLI. Run it with `npx tylix`, or t
 | Command | |
 | --- | --- |
 | `npx tylix dev [--port 3000]` | Development server with hot reload |
-| `npx tylix build` | Production build: pages, TypeScript, the frontend bundle. Checks every `.tyx` file first |
-| `npx tylix start [--port 3000] [--workers N\|auto]` | Production server. With workers: one process per core sharing the port, replaced when one crashes |
-| `npx tylix check` | Parse and typecheck every `.tyx` file |
+| `npx tylix build` | Production build: pages, TypeScript, the frontend bundle, and with a Rust or Go backend the release binary. Checks every `.tyx` file first |
+| `npx tylix start [--port 3000] [--workers N\|auto]` | Production server. With workers: one process per core sharing the port, replaced when one crashes. Rust and Go: runs the release binary (and its render workers, with SSR) |
+| `npx tylix test` | The app's tests with its backend's runner: `go test ./...` or `cargo test` on `server/`, then Node tests in `tests/` |
+| `npx tylix check` | Parse and typecheck every `.tyx` file; `go vet` or `cargo check` on `server/` with a Go or Rust backend |
 | `npx tylix export [--out dir]` | Static site: every page and its assets in `dist/static` |
-| `npx tylix doctor` | Check the project, settings (and where each comes from), database and frontend |
+| `npx tylix doctor` | Check the project, settings (and where each comes from), database and frontend. With SSR on Rust or Go: Node, the manifest, a render worker and the binary's build |
 | `npx tylix tinker [--eval "..."]` | A REPL with your models, services and routes |
 
 ## Maintenance mode
@@ -90,4 +91,4 @@ npx tylix check --format=github    # annotations on pull requests
 npx tylix check --no-typecheck     # parse only
 ```
 
-In TypeScript projects it typechecks too.
+In TypeScript projects it typechecks too. In a Go app it runs `go vet` on `server/`, in a Rust app `cargo check`, and reports their errors in the same formats (`--no-backend` skips them).

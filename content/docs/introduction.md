@@ -11,7 +11,14 @@ npm create tylix@latest
 
 ## What you get
 
-- **Pages your way.** Write reactive `.tyx` pages compiled without a virtual DOM, or use **React, Vue, Svelte or Angular** on the same backend. Every frontend renders on the server.
+- **Pages your way.** Write reactive `.tyx` pages compiled without a virtual DOM, or use **React, Vue, Svelte or Angular**. Every frontend renders on the server. See [React, Vue, Svelte & Angular](/docs/frontends).
+- **A backend in Node, Rust or Go.** Write the API in TypeScript, or in [Rust](/docs/rust) or [Go](/docs/go) for one fast binary. The auth tokens, database, queue and validation answers are the same on all three, and every frontend works with every backend.
+
+```stack
+tylix node | Node
+tylix rust | Rust
+tylix go | Go
+```
 - **Authentication in every app.** Login, registration, Google and GitHub sign-in, email verification and password reset, with revocable sessions and token-theft detection.
 - **One ORM, six databases.** SQLite, PostgreSQL, MySQL, MariaDB, CockroachDB and MongoDB, with migrations, observers, traits and pagination.
 - **Validation once.** The same rules run in the API and in the browser.

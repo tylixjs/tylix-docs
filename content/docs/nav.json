@@ -15,9 +15,15 @@
       { "slug": "pages", "title": "Pages" },
       { "slug": "templates", "title": "Template syntax" },
       { "slug": "components", "title": "Components" },
-      { "slug": "icons", "title": "Icons", "badge": "New" },
+      { "slug": "icons", "title": "Icons" },
       { "slug": "capabilities", "title": "Capabilities" },
       { "slug": "routing", "title": "Routing & layouts" }
+    ]
+  },
+  {
+    "title": "Frontends",
+    "items": [
+      { "slug": "frontends", "title": "React, Vue, Svelte & Angular", "badge": "New" }
     ]
   },
   {
@@ -31,9 +37,9 @@
       { "slug": "migrations", "title": "Migrations" },
       { "slug": "validation", "title": "Validation" },
       { "slug": "authentication", "title": "Authentication" },
-      { "slug": "permissions", "title": "Roles & permissions", "badge": "New" },
+      { "slug": "permissions", "title": "Roles & permissions" },
       { "slug": "background-jobs", "title": "Queues, schedules & channels" },
-      { "slug": "channels", "title": "Channels (realtime)", "badge": "New" },
+      { "slug": "channels", "title": "Channels (realtime)" },
       { "slug": "logging", "title": "Logging & observability" },
       { "slug": "pdf", "title": "PDF documents" },
       { "slug": "excel", "title": "Excel & CSV" }
@@ -53,8 +59,8 @@
     "title": "Production",
     "items": [
       { "slug": "deployment", "title": "Deployment" },
-      { "slug": "maintenance", "title": "Maintenance mode", "badge": "New" },
-      { "slug": "pwa", "title": "Installable apps (PWA)", "badge": "New" },
+      { "slug": "maintenance", "title": "Maintenance mode" },
+      { "slug": "pwa", "title": "Installable apps (PWA)" },
       { "slug": "contributing", "title": "Contributing" }
     ]
   }

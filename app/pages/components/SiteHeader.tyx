@@ -39,7 +39,7 @@ template
         <img src="/logo-mark.svg" alt="" class="tx-logo h-[20px] w-auto" />
         <span class="text-[16px] font-semibold tracking-[-0.02em]">Tylix</span>
       </a>
-      <a href="/changelog" class="hidden sm:inline-flex tx-badge hover:border-line-strong transition-colors -ml-2" title="Latest release">v2.1</a>
+      <a href="/changelog" class="hidden sm:inline-flex tx-badge hover:border-line-strong transition-colors -ml-2" title="Latest release">v2.5</a>
 
       <nav class="hidden lg:flex items-center gap-1" aria-label="Main">
 {{#each link in links}}

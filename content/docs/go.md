@@ -1,14 +1,22 @@
 ---
 title: Go backend
-description: Write your app's API, auth, jobs, mail, channels, seeders and scheduled tasks in Go, while keeping .tyx pages, migrations and the Tylix CLI. One release binary serves the API and the pages.
+description: Write your app's API, auth, jobs, mail, channels, seeders and scheduled tasks in Go, with .tyx, React, Vue, Svelte or Angular pages, migrations and the Tylix CLI. One release binary serves the API and the pages.
 ---
 
-With `backend: "go"`, your app's server code is a Go module built on `github.com/tylixjs/tylix/go`. Everything else stays the same: the `.tyx` pages, the database and its migrations, `.env`, and the CLI (`npx tylix dev`, `build`, `start`, `migrate`, `test`, `tinker`). In production, one binary serves the API and the pages.
+With `backend: "go"`, your app's server code is a Go module built on [`go.tylix.dev`](#the-go-module-gotylixdev). Everything else stays the same: the pages (`.tyx`, or React, Vue, Svelte or Angular), the database and its migrations, `.env`, and the CLI (`npx tylix dev`, `build`, `start`, `migrate`, `test`, `tinker`). In production, one binary serves the API and the pages.
+
+```stack
+tylix go | .tyx pages on Go
+tylix react go | React on Go
+tylix vue go | Vue on Go
+tylix svelte go | Svelte on Go
+tylix angular go | Angular on Go
+```
 
 ```go title="server/routes/routes.go"
 package routes
 
-import "github.com/tylixjs/tylix/go/tylix"
+import "go.tylix.dev/tylix"
 
 func All(r *tylix.Router) {
 	tylix.Get(r, "/api/hello", hello)
@@ -46,7 +54,7 @@ template
 | | Node backend | Go backend |
 | --- | --- | --- |
 | API code | TypeScript or JavaScript in `app/` | Go in `server/` |
-| Pages | `.tyx`, React, Vue, Svelte, Angular | `.tyx` only, for now |
+| Pages | `.tyx`, React, Vue, Svelte, Angular | The same: `.tyx`, React, Vue, Svelte, Angular (since 2.5.0) |
 | Databases | SQLite, PostgreSQL, MySQL, MariaDB, CockroachDB, MongoDB | The same without MongoDB (pure Go drivers, no cgo) |
 | Production | `npx tylix start --workers auto` (one process per core) | One binary with the pages inside, using every core |
 | Migrations | TypeScript / JavaScript | TypeScript / JavaScript: `npx tylix migrate` runs them for both |
@@ -75,10 +83,65 @@ cd my-app
 npm run dev
 ```
 
-Or run `npm create tylix@latest` and pick **Go** when asked for the backend. The Go backend works with the native `.tyx` frontend and every SQL database.
+Or run `npm create tylix@latest` and pick **Go** when asked for the backend. The Go backend works with every frontend and every SQL database:
 
-> [!NOTE]
-> The Go module isn't tagged yet. The generated `go.mod` takes it from the Tylix GitHub repository, so the first build needs network access to GitHub.
+```bash
+npm create tylix@latest my-app -- --backend go                      # .tyx pages
+npm create tylix@latest my-app -- --backend go --frontend react     # or vue, svelte, angular
+npm create tylix@latest my-app -- --backend go --database postgres  # or mysql, mariadb, cockroach
+```
+
+The installer runs `go get go.tylix.dev@main` in `server/` and builds the app once, so the first `npm run dev` starts at once.
+
+![The .tyx starter on the Go backend, with Tylix and Go in its "Built with" row.](/img/docs/starter-tyx-go.webp "The starter on Go: .tyx pages, the API in server/.")
+
+For React, Vue, Svelte and Angular on Go (server rendering included), see [React, Vue, Svelte & Angular](/docs/frontends).
+
+## The Go module: go.tylix.dev
+
+Tylix for Go is one module, imported from `go.tylix.dev`:
+
+```go
+import (
+	"go.tylix.dev/tylix"        // the app, routes, Ctx, models
+	"go.tylix.dev/db"           // queries, transactions, rows
+	"go.tylix.dev/validate"     // the validation rules
+	"go.tylix.dev/tylixtest"    // API tests
+)
+```
+
+| Package | What it is |
+| --- | --- |
+| `go.tylix.dev/tylix` | `tylix.New()`, routes and handlers, `Ctx`, models, auth, permissions, jobs, channels |
+| `go.tylix.dev/db` | SQLite, PostgreSQL, MySQL, MariaDB, CockroachDB; `Decode`, `Begin`, `Bool` |
+| `go.tylix.dev/validate` | Every rule of `@tylix/shared/validation` |
+| `go.tylix.dev/auth` | Password hashes, tokens, TOTP and recovery codes, byte-compatible with `@tylix/auth` |
+| `go.tylix.dev/mail`, `queue`, `store`, `cache`, `channels` | Mail, jobs, the store, the cache, realtime channels |
+| `go.tylix.dev/documents` | PDF and Excel builders, rendered by the Node worker |
+| `go.tylix.dev/permissions`, `ratelimit`, `clock`, `env`, `ordered`, `pages` | The rest of what the server is made of |
+| `go.tylix.dev/tylixtest` | In-process API tests, rolled back after each test |
+
+`go.tylix.dev` is a short name for the `go/` folder of the [Tylix repository](https://github.com/tylixjs/tylix). The Go tool asks `https://go.tylix.dev/...?go-get=1`, gets back where the code really is, and downloads it from GitHub:
+
+```bash
+$ curl -s "https://go.tylix.dev/tylix?go-get=1" | grep go-import
+<meta name="go-import" content="go.tylix.dev git https://github.com/tylixjs/tylix go">
+```
+
+So the import path stays the same if the code ever moves, as `golang.org/x/...` does. You need nothing special: `go get`, `go mod tidy`, the Go module proxy and `GOPROXY=direct` all work (the subdirectory form needs Go 1.25 or newer; Tylix asks for 1.26).
+
+To update an app to the latest Tylix for Go:
+
+```bash
+cd server
+go get go.tylix.dev@main
+go mod tidy
+```
+
+`go.mod` pins the exact commit (a version like `v0.0.0-20261210081612-b228cc911c7b`), so builds stay reproducible until you update.
+
+> [!TIP]
+> Working on Tylix itself? Scaffold with `TYLIX_LOCAL=1` (or `TYLIX_GO_PATH=/path/to/tylix/go`) and `go.mod` gets a `replace go.tylix.dev => ...` line pointing at your checkout.
 
 ## Project layout
 
@@ -477,6 +540,8 @@ The binary stops gracefully on `SIGINT` and `SIGTERM`, serves `/health` and `/re
 > [!NOTE]
 > Migrations need Node: run `npx tylix migrate` before starting a new binary. So do PDF and Excel documents, which render in a Node worker.
 
+With a React, Vue, Svelte or Angular frontend the binary carries the built frontend too. Server rendering needs Node 22 and `dist/server` next to it, for the render workers the binary starts; with `ssr: false` the binary is all you deploy. See [Server rendering on Rust and Go](/docs/frontends#on-rust-and-go-render-workers).
+
 `npx tylix deploy:init docker` (or `fly`, `render`, `railway`, `pm2`) writes the files for a host. For a Go app the Dockerfile adds Go to the build stage; the image runs `tylix migrate` and `tylix start`, as for Node, and Render and Railway build from it. To build for another machine, set `GOOS` and `GOARCH`: the binary has no other dependencies.
 
 ## Settings
@@ -485,18 +550,18 @@ The binary reads the same settings as Node: defaults, then `.tylix/config.json` 
 
 ## Not supported yet
 
-- React, Vue, Svelte and Angular frontends: they need the Node backend for server rendering and sessions.
 - MongoDB.
 - Permission rules written in JavaScript (`app/permissions`): write them with `App.PermissionRule`.
 - Model observers: they only run for writes made by Node code.
-- A tagged release of the Go module: the scaffold takes it from GitHub.
+- A tagged release of the Go module: apps pin a commit of `main` (see [The Go module](#the-go-module-gotylixdev)).
 
 ## Troubleshooting
 
 | Problem | Fix |
 | --- | --- |
 | `backend: "go" needs Go 1.26 or newer` | Install Go from go.dev/dl, then open a new terminal |
-| `go: ... missing go.sum entry` / module download errors | Run `go mod tidy` in `server/`, and check network access to GitHub |
+| `go: ... missing go.sum entry` / module download errors | Run `go mod tidy` in `server/`. Downloads go through `go.tylix.dev` to GitHub (or your `GOPROXY`): check that both can be reached |
+| `unrecognized import path "go.tylix.dev"` | Go older than 1.25 can't read the module's subdirectory. Install Go 1.26 or newer |
 | A field is reported "This field is required." | Fields that aren't pointers are required: make it `*string`, or add `required_message=` for your own text |
 | `db: a row doesn't fit` a struct | A column's type differs from the field's: booleans need `db.Bool`, decimals and JSON `any` |
 | The binary stops at startup after a change to `routes/` | Two routes may share a method and path. Rename one; the startup error names the route |

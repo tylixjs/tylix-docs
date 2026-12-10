@@ -35,6 +35,16 @@ tylix.config.ts
 .env
 ```
 
+With a Rust or Go backend, the API is in `server/` instead of `app/controllers`, `app/models` and `app/routes`; the pages, `database/migrations`, `public/` and the settings stay where they are:
+
+```text
+server/               the API in Rust (Cargo.toml, src/) or Go (go.mod, main.go, routes/)
+├── ...               routes, jobs, seeders, scheduled tasks
+└── bin/release/      Go: the release binary (Rust: target/release/)
+```
+
+See [Rust backend](/docs/rust#project-layout) and [Go backend](/docs/go#project-layout).
+
 ## The parts that matter first
 
 ### `app/pages`

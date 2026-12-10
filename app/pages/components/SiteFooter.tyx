@@ -27,7 +27,7 @@ computed
       {
         title: "Framework",
         links: [
-          { label: "What's new in 2.1", href: "/whats-new" },
+          { label: "What's new in 2.5", href: "/whats-new" },
           { label: "Changelog", href: "/changelog" },
           { label: "Status", href: "/status" },
           { label: "Upgrading from 1.x", href: "/docs/upgrading" },

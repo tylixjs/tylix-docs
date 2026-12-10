@@ -14,7 +14,7 @@
  * - Raw HTML in the source is escaped, never passed through.
  */
 
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { Marked, type Tokens } from "marked";
 import { createHighlighter, type Highlighter, type ShikiTransformer } from "shiki";
@@ -161,6 +161,72 @@ function iconGallery(): string {
     return galleryCache;
 }
 
+// Logos for ![Name](logo:id) and ```stack blocks: [name, src, mono].
+// Mono marks are black and are inverted on the dark theme.
+const LOGOS: Record<string, [string, string, boolean]> = {
+    tylix: ["Tylix", "/logo-mark.svg", false],
+    node: ["Node.js", "/logos/nodejs.svg", false],
+    rust: ["Rust", "/logos/rust.svg", true],
+    go: ["Go", "/logos/go.svg", false],
+    react: ["React", "/logos/react.svg", false],
+    vue: ["Vue", "/logos/vue.svg", false],
+    svelte: ["Svelte", "/logos/svelte.svg", false],
+    angular: ["Angular", "/logos/angular.svg", true],
+    docker: ["Docker", "/logos/docker.svg", false],
+};
+
+function logoImg(id: string, cls = "doc-logo"): string {
+    const logo = LOGOS[id];
+    if (!logo) return escapeHtml(id);
+    return `<img src="${logo[1]}" alt="${escapeHtml(logo[0])}" class="${cls}${logo[2] ? " is-mono" : ""}" width="20" height="20" />`;
+}
+
+/**
+ * A row of logos, one line per row: ids separated by spaces, then an
+ * optional "| caption". "+" between ids draws a plus.
+ *
+ *   ```stack
+ *   tylix react go | React on Go
+ *   ```
+ */
+function stackBlock(text: string): string {
+    const rows = text
+        .trim()
+        .split("\n")
+        .map((line) => {
+            const [ids, caption] = line.split("|").map((x) => x.trim());
+            const items = ids
+                .split(/\s+/)
+                .filter(Boolean)
+                .map((id) =>
+                    id === "+"
+                        ? `<span class="doc-stack-plus" aria-hidden="true">+</span>`
+                        : `<span class="doc-stack-item">${logoImg(id, "doc-stack-logo")}<span>${escapeHtml(LOGOS[id]?.[0] ?? id)}</span></span>`,
+                )
+                .join("");
+            const cap = caption ? `<span class="doc-stack-caption">${escapeHtml(caption)}</span>` : "";
+            return `<div class="doc-stack-row">${items}${cap}</div>`;
+        })
+        .join("");
+    return `<div class="doc-stack">${rows}</div>\n`;
+}
+
+const PUBLIC_DIR = path.join(process.cwd(), "public");
+
+/**
+ * A screenshot: ![alt](/img/docs/x.webp "caption"). When x-dark.webp is
+ * next to it, readers on the dark theme see that one.
+ */
+function figure(href: string, alt: string, caption: string | null): string {
+    const img = (src: string, cls: string) =>
+        `<img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}" class="${cls}" loading="lazy" decoding="async" />`;
+    const dark = href.replace(/(\.[a-z0-9]+)$/i, "-dark$1");
+    const hasDark = dark !== href && href.startsWith("/") && existsSync(path.join(PUBLIC_DIR, dark));
+    const imgs = hasDark ? img(href, "doc-shot is-light") + img(dark, "doc-shot is-dark") : img(href, "doc-shot");
+    const cap = caption ? `<figcaption>${escapeHtml(caption)}</figcaption>` : "";
+    return `<figure class="doc-figure">${imgs}${cap}</figure>\n`;
+}
+
 function plain(text: string) {
     return text.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'");
 }
@@ -195,6 +261,13 @@ export async function renderMarkdown(source: string, opts: { anchors?: boolean }
             },
 
             paragraph(this: any, { tokens }: Tokens.Paragraph) {
+                // A paragraph that is one screenshot becomes a figure.
+                const solid = tokens.filter((t) => !(t.type === "text" && t.raw.trim() === ""));
+                if (solid.length === 1 && solid[0].type === "image" && !(solid[0] as Tokens.Image).href.startsWith("logo:")) {
+                    const im = solid[0] as Tokens.Image;
+                    sections[sections.length - 1].text += " " + im.text;
+                    return figure(im.href, im.text, im.title);
+                }
                 const inner = this.parser.parseInline(tokens);
                 sections[sections.length - 1].text += " " + plain(inner);
                 return `<p>${inner}</p>\n`;
@@ -202,6 +275,10 @@ export async function renderMarkdown(source: string, opts: { anchors?: boolean }
 
             code({ text, lang: info }: Tokens.Code) {
                 const { lang, title, lines } = parseFenceInfo(info);
+                if (lang === "stack") {
+                    sections[sections.length - 1].text += " " + text.replace(/[|+]/g, " ");
+                    return stackBlock(text);
+                }
                 if (lang === "icon-gallery") {
                     // Every icon name goes into the search index, so searching
                     // the docs for "bell" finds this page.
@@ -240,6 +317,13 @@ export async function renderMarkdown(source: string, opts: { anchors?: boolean }
                     `<button type="button" class="doc-copy" data-copy aria-label="Copy code">${COPY_ICON}<span>Copy</span></button></figcaption>` +
                     `${highlighted}<textarea class="doc-code-src" hidden aria-hidden="true">${escapeHtml(text.replace(/\n$/, ""))}</textarea></figure>\n`
                 );
+            },
+
+            image({ href, title, text }: Tokens.Image) {
+                // ![React](logo:react) is the React logo, inline.
+                if (href.startsWith("logo:")) return logoImg(href.slice(5));
+                const t = title ? ` title="${escapeHtml(title)}"` : "";
+                return `<img src="${escapeHtml(href)}" alt="${escapeHtml(text)}"${t} class="doc-img" loading="lazy" decoding="async" />`;
             },
 
             codespan({ text }: Tokens.Codespan) {

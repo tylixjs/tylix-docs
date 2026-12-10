@@ -20,6 +20,12 @@ npx tylix doctor
 import { defineConfig } from "@tylix/shared";
 
 export default defineConfig({
+  backend: "go",            // "node" (the default), "rust" or "go": where the API runs
+  frontend: {
+    driver: "react",        // "tylix" (.tyx pages, the default), "react", "vue", "svelte", "angular"
+    ssr: true,              // server rendering (React, Vue, Svelte, Angular)
+    protected: ["/dashboard/**"], // guests are redirected to /login?next=...
+  },
   auth: {
     tokenExpiresInSeconds: 15 * 60,
     checkBreachedPasswords: false,
@@ -75,6 +81,18 @@ export default defineConfig({
 | `LOG_LEVEL`, `LOG_FORMAT` | `info`, auto | `json` in production, `pretty` in development |
 | `SLOW_REQUEST_MS` / `SLOW_QUERY_MS` | `1000` / `200` | Log a warning above these. `0` turns it off |
 | `METRICS`, `METRICS_TOKEN` | `false` | Prometheus at `/metrics` |
+
+### Server rendering on Rust and Go
+
+For React, Vue, Svelte and Angular with `ssr: true` on a Rust or Go backend. See [React, Vue, Svelte & Angular](/docs/frontends#on-rust-and-go-render-workers).
+
+| Variable | Default | |
+| --- | --- | --- |
+| `TYLIX_RENDER_WORKERS` | half the CPUs, at least 1 | Node render workers the binary starts |
+| `TYLIX_RENDER_TIMEOUT_MS` | `2000` | Longest render before the page is sent client-rendered |
+| `TYLIX_RENDER_MAX_RENDERS` | `10000` | Renders before a worker is recycled |
+| `TYLIX_RENDER_MAX_RSS` | off | Memory before a worker is recycled: `512M`, `1G` |
+| `TYLIX_NODE` | `node` on the `PATH` | The Node binary for render workers and the documents worker |
 
 ### Mail
 

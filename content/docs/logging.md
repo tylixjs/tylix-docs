@@ -67,3 +67,5 @@ addReadinessCheck("payments", () => paymentsApi.ping());
 | `/health` | Always on: the process is alive |
 | `/ready` | Always on: every readiness check passes |
 | `/metrics` | Prometheus format, with `METRICS=true`. Guarded by `METRICS_TOKEN` (`Authorization: Bearer …`), or local-only without it |
+
+Rust and Go binaries answer `/health`, `/ready` and `/metrics` the same way. With a React, Vue, Svelte or Angular frontend and server rendering on, `/ready` has an `ssr` check (`"degraded"`, still 200, while no render worker is up) and `/metrics` adds `tylix_ssr_renders_total{result="ok|fallback|redirect"}`, `tylix_ssr_render_duration_seconds`, `tylix_ssr_workers_ready` and `tylix_ssr_workers_replaced_total{reason=...}`. See [Server rendering on Rust and Go](/docs/frontends#health-and-metrics).

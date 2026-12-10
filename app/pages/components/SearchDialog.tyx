@@ -17,7 +17,7 @@ state
 computed
   suggestions() {
     return [
-      { slug: "", href: "/whats-new", anchor: "", page: "What's new in 2.1", heading: "", section: "Release notes", snippet: "Roles and permissions, installable apps and auth in every new app." },
+      { slug: "", href: "/whats-new", anchor: "", page: "What's new in 2.5", heading: "", section: "Release notes", snippet: "A Go backend, and React, Vue, Svelte and Angular on Rust and Go with server rendering." },
       { slug: "installation", anchor: "", page: "Installation", heading: "", section: "Getting started", snippet: "Create an app with npm create tylix@latest." },
       { slug: "pages", anchor: "", page: "Pages", heading: "", section: "The .tyx language", snippet: "state, computed, action, onMount and template." },
       { slug: "database", anchor: "", page: "Database & ORM", heading: "", section: "Backend", snippet: "Models, queries and six database drivers." },

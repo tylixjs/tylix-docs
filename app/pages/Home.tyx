@@ -31,15 +31,15 @@ template
       <div class="relative tx-container pt-16 sm:pt-24 pb-20 sm:pb-24 grid lg:grid-cols-12 gap-14 lg:gap-10 items-center">
         <div class="lg:col-span-5">
           <a href="/whats-new" class="inline-flex items-center gap-2 h-8 pl-1.5 pr-3 rounded-full border border-line bg-canvas text-[13px] text-soft hover:border-line-strong transition-colors">
-            <span class="tx-badge h-5 border-0 bg-brand-soft text-brand dark:text-link">2.1</span>
-            Roles, permissions &amp; installable apps
+            <span class="tx-badge h-5 border-0 bg-brand-soft text-brand dark:text-link">2.5</span>
+            A Go backend &amp; every frontend on it
             <IconArrowRight class="w-3.5 h-3.5 text-faint" />
           </a>
 
           <h1 class="tx-display mt-7 text-ink">Full-stack JavaScript, already wired together.</h1>
 
           <p class="tx-lead mt-6 max-w-[34rem]">
-            Reactive <code class="font-mono text-[0.9em] text-ink">.tyx</code> pages, or React, Vue, Svelte and Angular, on a server with auth, an ORM, queues, mail and observability built in. Start with one command. Grow with one CLI.
+            Reactive <code class="font-mono text-[0.9em] text-ink">.tyx</code> pages, or React, Vue, Svelte and Angular, on a Node, Rust or Go server with auth, an ORM, queues, mail and observability built in. Start with one command. Grow with one CLI.
           </p>
 
           <div class="mt-9 flex flex-wrap items-center gap-3">

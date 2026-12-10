@@ -290,9 +290,43 @@ npx tylix doctor                            # every setting and where it came fr
 | Writes from the browser answer `403` | The page's origin isn't `APP_URL`. Fix `APP_URL`, or add the other origin to `TRUSTED_ORIGINS` |
 | Channels connect on the server but not from browsers | See the troubleshooting table in [Channels](/docs/channels#troubleshooting) |
 
-## Rust apps
+## Rust and Go apps
 
-An app with `backend: "rust"` builds to a single binary that serves the API and the pages. nginx is configured the same way; the systemd units run the binary instead of Node. See [Rust backend](/docs/rust#building-and-deploying).
+An app with `backend: "rust"` or `backend: "go"` builds to a single binary that serves the API and the pages. nginx is configured the same way; the systemd units run the binary instead of Node. See [Rust backend](/docs/rust#building-and-deploying) and [Go backend](/docs/go#building-and-deploying).
+
+| Backend | Release binary | Built by `tylix build` with |
+| --- | --- | --- |
+| ![Rust](logo:rust) Rust | `server/target/release/<crate>` | `cargo build --release` |
+| ![Go](logo:go) Go | `server/bin/release/<module>` | `go build -trimpath`, `CGO_ENABLED=0` |
+
+Node is still needed on the server for `npx tylix migrate` and for PDF and Excel documents. With a React, Vue, Svelte or Angular frontend and server rendering on, it is also where the render workers run:
+
+| Frontend | What goes on the server |
+| --- | --- |
+| `.tyx` pages | The binary (the pages are inside it) |
+| React, Vue, Svelte, Angular with `ssr: false` | The binary (`dist/client` is inside it) |
+| React, Vue, Svelte, Angular with `ssr: true` | The binary, `dist/server`, Node 22 or newer. `npm start` (`tylix start`) runs the binary and points it at Node |
+
+A systemd unit for an app with server rendering runs `npm start` from the app's folder, so the binary finds Node and the render workers:
+
+```ini title="/etc/systemd/system/my-app.service"
+[Unit]
+Description=my-app
+After=network.target
+
+[Service]
+User=myapp
+WorkingDirectory=/srv/my-app
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/npm start
+Restart=always
+KillSignal=SIGTERM
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Check it after a deploy: `/ready` answers `"status": "degraded"` while no render worker is up (pages still work, client-rendered), and `npx tylix doctor` says why. See [Server rendering on Rust and Go](/docs/frontends#on-rust-and-go-render-workers).
 
 ## Deployment adapters
 

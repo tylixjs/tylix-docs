@@ -23,6 +23,7 @@ await routes.$request("DELETE /api/posts/:id", { params: { id: 7 } });
 - **Feature routes** are typed from their fields.
 - **Auth routes** are typed from their request bodies.
 - **Other routes** are typed by their method and path parameters.
+- **Rust routes** are typed from their `#[derive(Api)]` request and response structs, **Go routes** from each handler's return type and body type (`tylix.PostJSON` and friends). With a Rust or Go backend the client is written whenever the binary builds; a build that fails keeps the last good client.
 
 The client runs on `api()` from `@tylix/client`, so session refresh and the `{ ok, data, error }` results work the same as everywhere else.
 
