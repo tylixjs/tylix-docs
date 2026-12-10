@@ -39,6 +39,8 @@ A Chrome and Firefox extension (Chrome Web Store: *Tylix DevTools*). It adds a *
 
 - edit state and watch the page update;
 - run actions;
-- highlight a component on the page.
+- highlight a component on the page;
+- follow client navigation: each page change with how long it took, the pages prefetched on hover, and why a link loaded the whole document instead (another deploy, a page with `permissions`, an error).
+- with [server rendering](/docs/server-rendering), see whether the browser kept the server's HTML or rendered the page again, and why.
 
 It works on pages served by `npx tylix dev` and asks for no site permissions. Production pages don't install the hook it uses.

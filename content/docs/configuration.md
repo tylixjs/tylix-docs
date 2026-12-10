@@ -36,6 +36,8 @@ export default defineConfig({
     },
   },
   queue: { tries: 3, backoff: "exponential" },
+  navigation: "client",     // .tyx pages: links swap the page without a reload
+  ssr: true,                // .tyx pages: send them rendered (see Server rendering)
   plugins: [],
 });
 ```
@@ -82,14 +84,14 @@ export default defineConfig({
 | `SLOW_REQUEST_MS` / `SLOW_QUERY_MS` | `1000` / `200` | Log a warning above these. `0` turns it off |
 | `METRICS`, `METRICS_TOKEN` | `false` | Prometheus at `/metrics` |
 
-### Server rendering on Rust and Go
+### Server rendering
 
-For React, Vue, Svelte and Angular with `ssr: true` on a Rust or Go backend. See [React, Vue, Svelte & Angular](/docs/frontends#on-rust-and-go-render-workers).
+For `.tyx` pages with `ssr: true` on any backend, and React, Vue, Svelte and Angular with `frontend.ssr: true` on Rust or Go. See [Server rendering](/docs/server-rendering) and [React, Vue, Svelte & Angular](/docs/frontends#on-rust-and-go-render-workers). Only `TYLIX_RENDER_TIMEOUT_MS` applies on Node; the others are for the workers of the Rust and Go backends.
 
 | Variable | Default | |
 | --- | --- | --- |
 | `TYLIX_RENDER_WORKERS` | half the CPUs, at least 1 | Node render workers the binary starts |
-| `TYLIX_RENDER_TIMEOUT_MS` | `2000` | Longest render before the page is sent client-rendered |
+| `TYLIX_RENDER_TIMEOUT_MS` | `2000` | Longest render before the page is sent plain, to render in the browser |
 | `TYLIX_RENDER_MAX_RENDERS` | `10000` | Renders before a worker is recycled |
 | `TYLIX_RENDER_MAX_RSS` | off | Memory before a worker is recycled: `512M`, `1G` |
 | `TYLIX_NODE` | `node` on the `PATH` | The Node binary for render workers and the documents worker |

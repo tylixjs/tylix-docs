@@ -70,6 +70,63 @@ template
 
 The closest layout wins. A page in `app/pages/admin/` uses `app/pages/admin/_layout.tyx` if there is one, never that and the root layout together.
 
+## Moving between pages
+
+Every page loads two shared files, the runtime and your app's components. Their names change only when their contents do, so the browser downloads them once and keeps them. `tylix build` compresses them with brotli and gzip ahead of time.
+
+### Client navigation
+
+Turn on client navigation and links stop reloading the page:
+
+```ts title="tylix.config.ts"
+export default defineConfig({
+  navigation: "client",
+});
+```
+
+A click on a link to another page fetches it and swaps it in. The current page stays on screen until the new page's `needs` and `prefetch` data is ready. Then the old page goes, and its `onDestroy` runs. A layout both pages use stays mounted, keeping its state, and so do your capabilities. The title, the address bar, back and forward, and the scroll position behave as on a normal load. Hovering a link fetches the page early.
+
+A link still loads normally when:
+
+- it opens in a new tab or window: `target`, a modifier key, or `download`
+- it has `data-tylix-reload` or `rel="external"`
+- it points elsewhere: another site, `/api/...`, or a file such as `/report.pdf`
+- the next page has a `permissions` block, or answers with an error
+- you deployed since the page loaded: the next page uses other shared files
+
+To navigate from code, call `navigateTo("/posts/42")`. Pass `{ replace: true }` to replace the current history entry. Without client navigation, it loads the page.
+
+### Animating page changes
+
+Add `viewTransitions` and the swap runs in a [View Transition](https://developer.mozilla.org/docs/Web/API/View_Transition_API). The browser cross-fades by default; style it with `::view-transition-*` CSS. Browsers without the API, and visitors who prefer reduced motion, get the plain swap.
+
+```ts title="tylix.config.ts"
+export default defineConfig({
+  navigation: { mode: "client", viewTransitions: true },
+});
+```
+
+### Navigation events
+
+Two events on `window` let your code follow page changes:
+
+| Event | When | `event.detail` |
+| --- | --- | --- |
+| `tylix:beforenavigate` | Before the next page is fetched. Call `preventDefault()` to stay, e.g. with unsaved changes. Back and forward can't be cancelled. | `url`, `from`, `trigger` |
+| `tylix:navigate` | The new page is up and its `onMount` has run | `url`, `from`, `trigger` |
+
+`trigger` is `"link"`, `"back-forward"` or `"code"` (`navigateTo`). A full load fires neither; the browser's own `beforeunload` and page load cover it.
+
+```tyx title="app/pages/_layout.tyx"
+onMount {
+  window.addEventListener("tylix:navigate", (event) => {
+    analytics.page(event.detail.url)
+  })
+}
+```
+
+A layout stays mounted while visitors move between pages that use it, so its `onMount` runs once: the place for listeners like this one. A page's `onMount` runs every time the page is shown; return a function that removes what it added, or listeners pile up.
+
 ## Not found
 
 `app/pages/_not-found.tyx` renders, with a 404 status, for any URL that matches no page. It's never a route itself.

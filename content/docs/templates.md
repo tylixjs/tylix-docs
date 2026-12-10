@@ -43,12 +43,35 @@ Text is always escaped. To render HTML you trust, use `{{@html}}`. Scripts insid
 
 The `{{#else}}` branch renders when the list is empty.
 
+Each row stays tied to its item. When the list changes, rows whose item is still there keep their DOM, so focus, typed text and child components survive; new items get new rows, rows whose item left are removed, and reordered rows are moved rather than rebuilt. Adding one post to a list of a thousand builds one row.
+
+Rows are matched to items by the item itself. When the list is replaced by new objects for the same records, as it is after fetching it again, give a `key` so the rows are matched by it instead and update in place:
+
+```tyx
+{{#each post in posts key post.id}}
+  <PostCard post="{{ post }}" />
+{{/each}}
+```
+
+The key can be any expression of the item and the index, such as `key user.email`, or `key k` in `{{#each [k, v] in Object.entries(totals) key k}}`.
+
 ## Events
 
 ```tyx
 <button onclick="{{ save() }}">Save</button>
 <button onclick="{{ count = count + 1 }}">+1</button>
 <input oninput="{{ search($event.target.value) }}" />
+```
+
+A handler is one update: everything it changes reaches the page once, when it returns, so a handler that sets ten fields redraws once. Code inside it that needs the updated page (to focus an input that just appeared, say) awaits `nextTick()` first:
+
+```tyx
+action
+  async startEditing() {
+    this.editing = true
+    await nextTick()
+    document.getElementById("title-input").focus()
+  }
 ```
 
 ### Modifiers

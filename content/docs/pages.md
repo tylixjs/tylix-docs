@@ -61,9 +61,10 @@ template
 | `background` | Capabilities to start loading without waiting for them |
 | `permissions` | Permission names the viewer must have, e.g. `posts.view` |
 | `state` | Reactive fields with their initial values |
-| `computed` | Getters derived from state, recomputed when what they read changes |
+| `computed` | Getters derived from state, cached until what they read changes |
 | `action` | Methods, used by the template and by each other |
-| `onMount` | Runs in the browser once the page is on screen |
+| `onMount` | Runs in the browser once the page is on screen. Never on the server, so with [server rendering](/docs/server-rendering) load first-paint data through `needs` instead |
+| `onDestroy` | Runs when a component is removed. See [components](/docs/components#cleaning-up) |
 | `template` | The markup. See [template syntax](/docs/templates) |
 | `style` | CSS for this page |
 
@@ -90,6 +91,8 @@ computed
     return this.todos.filter(t => this.query is "" or t.title has this.query)
   }
 ```
+
+A computed value is worked out the first time something reads it and kept until state it read changes, so a template that shows `{{ visible.length }}` and loops over `visible` filters once. It only follows reactive state: one that reads nothing reactive (`Date.now()`, say) is worked out on every read instead.
 
 ## Actions
 

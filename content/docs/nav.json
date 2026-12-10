@@ -17,7 +17,8 @@
       { "slug": "components", "title": "Components" },
       { "slug": "icons", "title": "Icons" },
       { "slug": "capabilities", "title": "Capabilities" },
-      { "slug": "routing", "title": "Routing & layouts" }
+      { "slug": "routing", "title": "Routing & layouts" },
+      { "slug": "server-rendering", "title": "Server rendering", "badge": "New" }
     ]
   },
   {

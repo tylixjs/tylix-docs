@@ -3,7 +3,7 @@ title: Components
 description: Reusable pieces of UI with props, their own state and actions, and slots for children.
 ---
 
-A component is a `.tyx` file that starts with `component <Name>`. It has the same sections as a page: `props`, `state`, `computed`, `action`, `onMount`, `template` and `style`.
+A component is a `.tyx` file that starts with `component <Name>`. It has the same sections as a page: `props`, `state`, `computed`, `action`, `onMount`, `onDestroy`, `template` and `style`.
 
 ```bash
 npx tylix make:component StatCard
@@ -50,6 +50,31 @@ Props are declared with a type and passed as attributes. A static attribute is a
 ```tyx
 <Avatar name="Ada" size="{{ 48 }}" user="{{ Auth.user }}" />
 ```
+
+## Cleaning up
+
+A component inside an `{{#if}}` or an `{{#each}}` row is removed when the condition turns false or its item leaves the list. Anything its `onMount` started keeps running unless you stop it: return a function from `onMount`, or put the code in `onDestroy`.
+
+```tyx title="Clock.tyx"
+component Clock
+
+state
+  now: new Date()
+
+onMount {
+  const timer = setInterval(() => this.now = new Date(), 1000)
+  return () => clearInterval(timer)
+}
+
+onDestroy {
+  console.log("clock removed")
+}
+
+template
+  <time>{{ now.toLocaleTimeString() }}</time>
+```
+
+Pages and layouts stay for as long as the browser shows the page, so their `onDestroy` doesn't run.
 
 ## Slots
 
