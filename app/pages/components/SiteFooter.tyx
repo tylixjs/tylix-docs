@@ -67,7 +67,7 @@ template
           <span class="text-[16px] font-semibold tracking-[-0.02em]">Tylix</span>
         </a>
         <p class="mt-4 text-sm text-muted leading-relaxed max-w-xs">
-          The full-stack JavaScript framework with the server, the database and the tooling already wired together.
+          The full-stack framework with the server, the database and the tooling already wired together.
         </p>
         <a href="https://ashmif.com" target="_blank" rel="noopener noreferrer" class="mt-5 inline-flex items-center gap-2.5 rounded-lg border border-line px-3 py-2 text-xs text-muted hover:text-ink hover:border-line-strong transition-colors">
           <img src="/ashmif-mark.png" alt="" class="h-5 w-5" />

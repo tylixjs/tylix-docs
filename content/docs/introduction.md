@@ -1,6 +1,6 @@
 ---
 title: Introduction
-description: Tylix is a batteries-included full-stack JavaScript framework. The server, the database, authentication and the tooling are already wired together.
+description: Tylix is a batteries-included full-stack framework. The server, the database, authentication and the tooling are already wired together.
 ---
 
 Modern web development often means assembling a dozen libraries before the first feature ships. With Tylix they already work together: a reactive page compiler (or the frontend you already know), a server with authentication and an ORM, background work, observability, and a generator-first CLI.

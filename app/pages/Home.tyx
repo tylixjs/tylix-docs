@@ -5,7 +5,7 @@ import CodeShowcase from "./components/CodeShowcase"
 import FeatureCell from "./components/FeatureCell"
 import { IconArrowRight, IconBolt, IconLockClosed, IconDatabase, IconShieldCheck, IconBraces, IconQueue, IconSignal, IconMail, IconGauge, IconDeviceMobile, IconUserGroup, IconRocket, IconCheck, IconTerminal, IconCode, IconCpuChip, IconSearch, IconWand } from "tylix-icons"
 
-title "Tylix · Build full-stack JavaScript applications"
+title "Tylix · Build full-stack applications"
 
 state
   frontends: ["Tylix", "React", "Vue", "Svelte", "Angular"]
@@ -36,7 +36,7 @@ template
             <IconArrowRight class="w-3.5 h-3.5 text-faint" />
           </a>
 
-          <h1 class="tx-display mt-7 text-ink">Full-stack JavaScript, already wired together.</h1>
+          <h1 class="tx-display mt-7 text-ink">Full-stack apps, already wired together.</h1>
 
           <p class="tx-lead mt-6 max-w-[34rem]">
             Reactive <code class="font-mono text-[0.9em] text-ink">.tyx</code> pages, or React, Vue, Svelte and Angular, on a Node, Rust or Go server with auth, an ORM, queues, mail and observability built in. Start with one command. Grow with one CLI.
