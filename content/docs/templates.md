@@ -125,6 +125,8 @@ action
 {{#await stats then s}}{{ s.total }}{{/await}}
 ```
 
+With [server rendering](/docs/server-rendering#slow-data-await), the page goes out without waiting for these blocks, and each block's content follows as soon as its data is in.
+
 ## Literal code
 
 Inside `<pre>`, `{{ }}` is printed as-is and whitespace is kept, which is handy for showing template code:

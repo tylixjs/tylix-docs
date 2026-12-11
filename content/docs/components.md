@@ -76,6 +76,24 @@ template
 
 Pages and layouts stay for as long as the browser shows the page, so their `onDestroy` doesn't run.
 
+## Lazy components
+
+A component far down the page (a chart, a comments section, a map) doesn't need to be built before the visitor scrolls to it. Mark it `lazy`:
+
+```tyx
+<h1>{{ post.title }}</h1>
+<article>{{@html post.body }}</article>
+<Comments lazy postId="{{ post.id }}" />
+```
+
+A lazy component is built when it comes within 200 pixels of the screen. Until then its `onMount` doesn't run, and anything it would load in `onMount` isn't loaded. If it never comes into view, it's never built. Until then an empty `<span data-tylix-lazy="Comments">` stands in its place.
+
+With [server rendering](/docs/server-rendering#lazy-components), the server still renders a lazy component into the page, so visitors and search engines see it. The browser leaves it as plain HTML and takes it over when it's seen.
+
+A lazy component inside another lazy component is built along with it. Browsers without `IntersectionObserver` build lazy components at once.
+
+`lazy` saves the work of building a component, not the download: its code is in the app's script file with every other component, which is small. `lazy` takes no value. To decide in code whether to show a component, use `{{#if}}`.
+
 ## Slots
 
 Components take children. Inside the component, `<slot />` renders them, `<slot name="x">` renders the children marked `slot="x"`, and content inside `<slot>` is the fallback.
