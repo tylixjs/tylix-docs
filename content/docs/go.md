@@ -260,6 +260,8 @@ return nil, tylix.JSON(409, tylix.Map{"error": "Taken"}) // any status and body
 
 Any other error is a 500 whose message is logged, not shown. Browsers get your error pages (`app/pages/errors/*.tyx`), API clients `{ "error": ... }`, as on Node.
 
+With `APP_DEBUG=true` (`npx tylix dev` sets it), a 500 also says where it came from: the line that panicked, with the stack, or for a returned error the handler that returned it. Errors that carry a stack (a `StackTrace()` method, as `github.com/pkg/errors` and `cockroachdb/errors` give) are placed on the line that created them. `tylix dev` shows it in the [error overlay](/docs/editor-and-devtools#server-errors) with the code around it.
+
 ### Middleware
 
 ```go
@@ -286,7 +288,7 @@ type PostInput struct {
 }
 ```
 
-A body for `PostJSON`, `PutJSON` and `PatchJSON` is checked against the struct's tags before the handler runs, and a bad one gets `422 { "errors": { field: [message] } }` with the same messages as the Node validators. A field that isn't a pointer, slice or map is required, and its type adds a type rule. The rules are `optional`, `nullable`, `email`, `url`, `date`, `min_length=`, `max_length=`, `min=`, `max=`, `one_of=a|b`, `matches=`, `confirmed`, `unique=table[.column]` (with `ignore=id`), `message=` and `required_message=`. Only declared fields reach the handler. For a body without a struct, use `c.Validate(schema)`.
+A body for `PostJSON`, `PutJSON` and `PatchJSON` is checked against the struct's tags before the handler runs, and a bad one gets `422 { "errors": { field: [message] } }` with the same messages as the Node validators. A field that isn't a pointer, slice or map is required, and its type adds a type rule. The rules are `optional`, `nullable`, `email`, `url`, `date`, `min_length=`, `max_length=`, `min=`, `max=`, `one_of=a|b`, `matches=`, `confirmed`, `unique=table[.column]` (with `ignore=id`), `message=` and `required_message=`. Only declared fields reach the handler. For a body without a struct, use `c.Validate(schema)`. A `PostJSON`, `PutJSON` or `PatchJSON` route lists its struct's rules in its description, so a `.tyx` form can take its fields from it: [`form post from POST /api/posts`](/docs/forms#from-the-route). `validate.Func` and `unique` rules stay on the server.
 
 ## Database
 

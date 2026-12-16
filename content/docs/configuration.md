@@ -38,6 +38,7 @@ export default defineConfig({
   queue: { tries: 3, backoff: "exponential" },
   navigation: "client",     // .tyx pages: links swap the page without a reload
   ssr: true,                // .tyx pages: send them rendered (see Server rendering)
+  i18n: { default: "en", locales: ["en", "fr"] }, // app/lang (see Translations)
   plugins: [],
 });
 ```

@@ -59,6 +59,10 @@ The server answers `useApi` and `fetch` calls to your own `/api/...` routes in-p
 
 The server doesn't wait for the render before it answers. The top of the page goes out at once: the `<head>` with your stylesheets and `app/head.html`, and a hint to fetch the page's scripts. The page follows when its data is in, then each `{{#await}}` block as it settles. The browser downloads the stylesheets and scripts while the server waits for your API, so the page is ready to take over the moment its HTML arrives.
 
+A page with a [title or head tags that follow its data](/docs/pages#title-and-head-tags) sends the top only up to `<title>`, with hints to fetch the stylesheets and scripts. The title, the tags and the rest of the head go out with the page, as the server rendered them.
+
+A page with a [`required` load](/docs/pages#when-the-page-cant-do-without-it) sends nothing until its data is in, because a failed load turns the whole answer into an error page with that status. A [`stream` load](/docs/pages#data-that-can-come-later) is the opposite: the page goes out without it, and its answer follows like an `{{#await}}` block's.
+
 If the render fails or times out after the top was sent, the rest of the plain page follows it, and the page builds in the browser as it would without server rendering.
 
 These pages are sent with `X-Accel-Buffering: no`, so nginx passes the top on instead of holding it until the page is complete. A proxy or CDN that buffers whole responses some other way holds it back. The page still works, it just loses the head start.

@@ -14,10 +14,12 @@
     "items": [
       { "slug": "pages", "title": "Pages" },
       { "slug": "templates", "title": "Template syntax" },
+      { "slug": "forms", "title": "Forms", "badge": "New" },
       { "slug": "components", "title": "Components" },
       { "slug": "icons", "title": "Icons" },
       { "slug": "capabilities", "title": "Capabilities" },
       { "slug": "routing", "title": "Routing & layouts" },
+      { "slug": "translations", "title": "Translations", "badge": "New" },
       { "slug": "server-rendering", "title": "Server rendering", "badge": "New" }
     ]
   },
@@ -51,6 +53,7 @@
     "items": [
       { "slug": "cli", "title": "CLI" },
       { "slug": "tinker", "title": "Tinker" },
+      { "slug": "testing", "title": "Testing components & pages", "badge": "New" },
       { "slug": "typed-api-client", "title": "Typed API client" },
       { "slug": "editor-and-devtools", "title": "Editor & DevTools" },
       { "slug": "plugins", "title": "Plugins" }

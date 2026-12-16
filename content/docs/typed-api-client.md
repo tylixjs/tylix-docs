@@ -8,7 +8,7 @@ description: The routes your app registers become a typed client, so a renamed f
 | Frontend | File |
 | --- | --- |
 | React, Vue, Svelte, Angular | `app/views/api.generated.ts` |
-| Native `.tyx` pages | `app/types/api.d.ts` |
+| Native `.tyx` pages | `app/types/api.d.ts`, and `app/types/api.rules.json` for [forms from a route](/docs/forms#from-the-route) |
 
 ```ts
 import { routes } from "./api.generated";

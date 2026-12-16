@@ -91,4 +91,6 @@ npx tylix check --format=github    # annotations on pull requests
 npx tylix check --no-typecheck     # parse only
 ```
 
+With [translations](/docs/translations), it also reports `t("...")` keys missing from the default locale, and warns about messages a locale lacks.
+
 In TypeScript projects it typechecks too. In a Go app it runs `go vet` on `server/`, in a Rust app `cargo check`, and reports their errors in the same formats (`--no-backend` skips them).

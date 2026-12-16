@@ -3,11 +3,13 @@ title: Components
 description: Reusable pieces of UI with props, their own state and actions, and slots for children.
 ---
 
-A component is a `.tyx` file that starts with `component <Name>`. It has the same sections as a page: `props`, `state`, `computed`, `action`, `onMount`, `onDestroy`, `template` and `style`.
+A component is a `.tyx` file that starts with `component <Name>`. It has the same sections as a page: `props`, `state`, [`load`](/docs/pages#loading-data), `computed`, `watch`, `provide`, `inject`, `form`, `action`, `onMount`, `onDestroy`, `template` and `style`.
 
 ```bash
 npx tylix make:component StatCard
 ```
+
+A component's `load` doesn't hold up the page: the component shows at once with `loading` true and fills in when the answer arrives (with server rendering, it's in the HTML already).
 
 ```tyx title="app/pages/components/StatCard.tyx"
 component StatCard
@@ -120,6 +122,83 @@ template
 ```
 
 Slot content belongs to the page that wrote it, so `{{ count }}` above reads the **page's** state, not the card's.
+
+## Provide and inject
+
+Props go one level down. For components that work together, like tabs and the tab buttons inside them, a component can `provide` values to every component below it, and those components `inject` them:
+
+```tyx title="Tabs.tyx"
+component Tabs
+
+state
+  active: "first"
+
+provide
+  tabs: this
+
+template
+  <div class="tabs"><slot /></div>
+```
+
+```tyx title="Tab.tyx"
+component Tab
+
+props
+  name: string
+
+inject
+  tabs
+
+template
+  <button class="{{ tabs.active === name ? 'on' : '' }}" onclick="{{ tabs.active = name }}">{{ name }}</button>
+```
+
+```tyx
+<Tabs>
+  <Tab name="first" />
+  <Tab name="second" />
+</Tabs>
+```
+
+- "Below" means rendered by it: in its template, or in the content it renders in its slots. So the `<Tab>`s above find `Tabs` even though the page wrote them. Tabs added later by an `{{#each}}` or an `{{#if}}` find it too.
+- `inject` reads the nearest component above that provides the name. A component in between can provide the same name for its own part of the tree.
+- Provided values stay reactive: each read of `tabs` or of a provided `theme: this.mode` reads the current value.
+- When nothing above provides a name, it is `undefined`, and the browser console warns once. A default avoids both: `inject` then `size: "medium"`. Types work as in `state`: `size(string): "medium"`.
+- Pages and layouts can provide to the components in their own template. A page doesn't see what its layout provides; for values the whole app shares, use a [capability](/docs/capabilities).
+
+## Scoped styles
+
+A `style` section is global: its rules apply to the whole page, so `h2 { ... }` in a card also styles every other `<h2>`. Write `style scoped` to make it apply only to the elements this file's template creates:
+
+```tyx title="Card.tyx"
+component Card
+
+template
+  <article class="card">
+    <h2>{{ title }}</h2>
+    <slot />
+  </article>
+
+style scoped
+  .card { border: 1px solid #ddd }
+  h2 { font-size: 1.1rem }
+```
+
+Each element of the template gets an attribute such as `data-t-3f9c2a1b`, and each selector is rewritten to match it: `h2` becomes `h2[data-t-3f9c2a1b]`. Rules inside `@media`, `@supports`, `@container` and `@layer` are scoped too. `@keyframes` and `@font-face` stay global.
+
+- Slot content belongs to the file that wrote it, here and for styles: the page's scoped style reaches what it passes into `<Card>`, the card's doesn't.
+- A scoped style doesn't reach into child components, including their root element. Style them from their own file, or with `:global()`.
+- Markup from `{{@html}}` is not part of the template, so scoped rules don't reach it either.
+
+`:global(...)` leaves part of a selector unscoped:
+
+```css
+:global(html.dark) .card { background: #222 }  /* .card is this file's */
+.content :global(p) { margin: 0 }              /* any <p> inside .content, from {{@html}} too */
+:global(body) { overflow: hidden }              /* not scoped at all */
+```
+
+Pages and layouts can use `style scoped` too. `style global` is the same as `style` today. In Tylix 3.0 `style` in a component will mean `style scoped`, and `style global` will keep a style global, so writing `style global` where a style is meant to reach elsewhere already prepares a component for it.
 
 ## Icons
 

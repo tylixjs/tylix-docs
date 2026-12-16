@@ -289,6 +289,8 @@ return Err(HttpError::new(503).header("Retry-After", "120").into());
 
 4xx messages are shown to the visitor, so keep secrets out of them. A 5xx message is only shown with `APP_DEBUG=true`.
 
+With `APP_DEBUG=true` (`npx tylix dev` sets it), a 500 also says where it came from: the file and line of the `?` or `Error::internal` that returned the error, or of the line that panicked, with the stack. `tylix dev` shows it in the [error overlay](/docs/editor-and-devtools#server-errors) with the code around it.
+
 ### Guards: `.auth()` and `.permission()`
 
 ```rust
@@ -384,6 +386,8 @@ A field that isn't an `Option` (and has no `#[serde(default)]`) is required, and
 | `confirmed` | Equals `<field>_confirmation`. Or `confirmed = "other_field"` |
 | `message = "..."` | Replaces every rule's message for this field |
 | `required_message = "..."` | Replaces only the "required" message |
+
+A route that takes `Valid<T>` lists `T`'s rules in its description, so a `.tyx` form can take its fields from it: [`form post from POST /api/posts`](/docs/forms#from-the-route). A pattern's leading `(?i)` becomes a JavaScript flag; a pattern JavaScript can't read is checked only on the server.
 
 ## Database
 

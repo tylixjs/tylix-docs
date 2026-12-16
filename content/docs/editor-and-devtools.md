@@ -1,6 +1,6 @@
 ---
 title: Editor & DevTools
-description: A VS Code extension and language server for .tyx, an error overlay that points at the exact line, and a browser panel to inspect live state.
+description: A VS Code extension and language server for .tyx, error pages and an overlay that point at the exact line, and a browser panel to inspect live state.
 ---
 
 ## VS Code
@@ -22,16 +22,48 @@ tylix-language-server --stdio
 
 Its README covers Neovim and Helix setup. Files that don't start with `page`, `component` or `capability` are left alone.
 
-## Error overlay
+## Error pages and the error overlay
 
-Under `npx tylix dev`, a compile error opens a page showing:
+Everything here is for development: under `npx tylix dev`, or with `APP_DEBUG=true`. In production, visitors only ever see your error pages (`app/pages/errors/*.tyx`) or `{ "error": ... }`, never a message, a file or a stack.
+
+### Compile errors
+
+A compile error opens a page showing:
 
 - the failing file (the component or capability itself, not the page that used it);
-- the line and column, underlined;
+- the line and column, underlined in the code around it;
 - every other problem in that file;
-- an **Open in editor** link.
+- **Copy details** (Markdown, ready for an issue or a chat) and **Open in editor**.
 
-It reloads by itself when you save a fix. Uncaught errors and unhandled rejections in the browser show in a dismissible overlay.
+It reloads by itself when you save a fix.
+
+### Errors in the browser
+
+When something throws while the page runs, an overlay opens at the top of the page. Your app keeps running under it. It shows:
+
+- the message and the error type;
+- **Where it happened**: the `.tyx`, `.tsx`, `.vue` or `.svelte` file and line, with the code around it and an **Open in editor** link;
+- the stack, with your own code first (**Show all** adds framework frames).
+
+This covers uncaught errors, unhandled rejections, and errors in templates, event handlers, actions, effects and `onMount`. For `.tyx` pages it points at the line in the `.tyx` file: the expression, handler or statement in the page or component that threw, not the compiled JavaScript. For React, Vue, Svelte and Angular apps it follows Vite's source maps to your source file.
+
+An error caught by `{{#try}}` shows the fallback, and does not open the overlay.
+
+Several errors are kept: step through them with **‹ ›**. A repeat of the same error counts up instead of adding another. **–** shrinks the overlay to a pill in the corner, and **✕** clears it. It follows your light or dark setting.
+
+### Server errors
+
+When an API call made with `useApi` or the typed client gets a 500, the overlay shows the server's error too: the request (`GET /api/stats`), the message, the line in your route or handler with its code, and the server stack. A page request that crashes on the server gets the same details as a full page.
+
+This works the same on every backend:
+
+| Backend | Where the error is placed |
+|---|---|
+| Node | the line that threw, in your route, controller or model |
+| Rust | the line of the `?` or `Error::internal` that returned the error, or the line that panicked |
+| Go | the line that panicked; for a returned error, the handler that returned it, or the line it was created on if the error carries a stack (`github.com/pkg/errors`, `cockroachdb/errors` and others with a `StackTrace()` method) |
+
+Rust and Go servers add the details to the `500` only when `APP_DEBUG=true` (`npx tylix dev` sets it). `tylix dev` then adds the code around the line and the request.
 
 ## Tylix DevTools
 
