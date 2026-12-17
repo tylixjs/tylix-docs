@@ -6,7 +6,8 @@
       { "slug": "installation", "title": "Installation" },
       { "slug": "project-structure", "title": "Project structure" },
       { "slug": "configuration", "title": "Configuration" },
-      { "slug": "upgrading", "title": "Upgrading from 1.x" }
+      { "slug": "upgrading", "title": "Upgrading from 1.x" },
+      { "slug": "coming-from-laravel", "title": "Coming from Laravel", "badge": "New" }
     ]
   },
   {
@@ -26,7 +27,9 @@
   {
     "title": "Frontends",
     "items": [
-      { "slug": "frontends", "title": "React, Vue, Svelte & Angular", "badge": "New" }
+      { "slug": "frontends", "title": "React, Vue, Svelte & Angular", "badge": "New" },
+      { "slug": "coming-from-react-router", "title": "Coming from React Router", "badge": "New" },
+      { "slug": "coming-from-nextjs", "title": "Coming from Next.js", "badge": "New" }
     ]
   },
   {

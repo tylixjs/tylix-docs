@@ -35,3 +35,7 @@ Migrations you already have run unchanged, and columns are still nullable unless
 ### create-tylix
 
 There is no Blank template any more: `--template blank` creates the Starter App. Since 2.1 every app includes authentication and a database, so `--auth no` and `--database none` no longer apply.
+
+## Moving to the Tylix router
+
+Tylix 2.7 apps made with `npm create tylix` route with the Tylix router. Older React, Vue, Svelte and Angular apps keep their framework's router until you switch. `npx tylix router:compat` shows what would change, and `npx tylix upgrade --write` moves the routes to folder pages. See [the CLI](/docs/cli#moving-to-the-tylix-router), and the guides for [React Router](/docs/coming-from-react-router) and [Next.js](/docs/coming-from-nextjs).

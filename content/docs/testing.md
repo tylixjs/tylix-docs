@@ -39,7 +39,7 @@ assert.equal(view.instance.open, false);
 
 ## Pages and their API
 
-A page renders with its `props`, which are its route params, and at `url`. Pass `layout: true` to render it inside its layout.
+A page renders with its `props`, which are its route params, and at `url` (`url: '/posts?page=2'` gives it those [search values](/docs/routing#search-params)). Pass `layout: true` to render it inside its layout.
 
 The test answers the API under `api`. A key is `"METHOD /path"` and may contain `:params`. A value is the JSON to answer with, or `respond(status, body)` for another status, or a function of the request:
 

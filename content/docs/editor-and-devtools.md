@@ -9,6 +9,7 @@ Install **Tylix (.tyx)** (`tylix.tyx-language`) from the Extensions view. It add
 
 - Highlighting and snippets for `.tyx` files.
 - A language server with errors as you type, type checking, completion (members, capabilities, imported components), hover, go to definition and an outline.
+- Route IDs: inside `href("…")`, `navigateTo("…")`, `router.navigate("…")` and `{ to: "…" }`, it completes your pages' route IDs, or their paths after a `/`. Hover shows the route's path and file, and go to definition opens the page. An unknown ID says so on hover.
 - The **Tylix Dark** and **Tylix Light** color themes. The code on this site uses them.
 - A Tylix file icon and a folder icon theme for `pages`, `components`, `capabilities`, `controllers`, `models` and more.
 
@@ -72,7 +73,25 @@ A Chrome and Firefox extension (Chrome Web Store: *Tylix DevTools*). It adds a *
 - edit state and watch the page update;
 - run actions;
 - highlight a component on the page;
-- follow client navigation: each page change with how long it took, the pages prefetched on hover, and why a link loaded the whole document instead (another deploy, a page with `permissions`, an error).
+- follow client navigation: each page change with how long it took, the pages prefetched on hover, and why a link loaded the whole document instead (another deploy, an error).
 - with [server rendering](/docs/server-rendering), see whether the browser kept the server's HTML or rendered the page again, and why.
 
-It works on pages served by `npx tylix dev` and asks for no site permissions. Production pages don't install the hook it uses.
+The **Routes** section shows the router's view:
+
+- the page on screen: its route ID, path and layout chain, outermost first;
+- the prefetch hit rate: how many navigations found their page already fetched on hover;
+- every route, in match order, with the current one marked.
+
+With the router engine (and on React, Vue, Svelte and Angular apps on the Tylix router), each navigation also lists:
+
+- its timings (fetch, prepare, show);
+- its route ID;
+- the guard's answer: allowed, forbidden, or sent to sign in.
+
+A redirect shows where it went.
+
+It works on pages served by `npx tylix dev`, `.tyx` pages and hosted frontends alike, and asks for no site permissions. Production pages don't install the hook it uses.
+
+### Server timing
+
+With server rendering, the server answers each page change's data request (`/_tylix/nav`) with a `Server-Timing` header, on Node, Rust and Go: `page` is building the page, `render` is running it with its API calls. Open the request in the browser's Network panel and look at its **Timing** tab.

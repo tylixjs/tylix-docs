@@ -55,7 +55,7 @@ The visitor's locale is chosen in this order:
 2. Their browser's languages, best first. If you offer `fr`, a visitor with `fr-CA` gets it.
 3. The default locale.
 
-`<html lang>` follows the chosen locale.
+`<html lang>` follows the chosen locale. With server rendering, the HTML already arrives with the visitor's `lang`. Without it, the HTML has the default locale's `lang`, or the one your `app/index.html` sets, and the browser switches it as the page starts.
 
 The default locale is `en` when you have `en.json`, and otherwise the first file. To choose the default yourself, or to limit and order the locales, set them in `tylix.config`:
 

@@ -63,10 +63,15 @@ my-app/
 ├── app/views/                  the frontend (React here)
 │   ├── main.tsx                starts the app in the browser (hydrates when SSR is on)
 │   ├── entry-server.tsx        server rendering: render({ url, session, load, error })
-│   ├── App.tsx, AppRoutes.tsx  the router
-│   ├── pages/                  Home, Login, Dashboard, Posts, ...
+│   ├── router.ts               the router: the pages, and who may see them
+│   ├── App.tsx                 what wraps every page (providers)
+│   ├── pages/                  every file is a page; its path is its URL
+│   │   ├── _layout.tsx         wraps the pages (navbar, footer)
+│   │   ├── Index.tsx           /
+│   │   ├── posts/[id].tsx      /posts/:id
+│   │   ├── _not-found.tsx      a URL no page has
 │   │   └── errors/             404, 4xx, 5xx: shown for error statuses
-│   ├── components/             Layout, PageLoading, ...
+│   ├── components/             PageLoading, ErrorPage, ...
 │   ├── providers/              data for the pages (useApi), shared through context
 │   ├── services/               the API URLs and calls
 │   └── api.generated.ts        the typed API client (Rust and Go backends)
@@ -87,12 +92,115 @@ export default defineConfig({
     driver: "react",            // "vue", "svelte", "angular" (or "tylix" for .tyx pages)
     // Pages arrive as HTML with their data, then hydrate.
     ssr: true,
-    // Guests asking for these are sent to /login?next=... before any HTML is sent.
+    // Pages are the files in app/views/pages (below).
+    router: "tylix",
+    // More paths guests are sent away from, besides pages with meta auth.
     // "/x/**" means /x and everything below it.
-    protected: ["/dashboard/**"],
+    protected: [],
+  },
+  router: {
+    // A URL no page has answers with status 404.
+    strictNotFound: true,
   },
 });
 ```
+
+## Pages and routing
+
+New apps route with the Tylix router, by the same rules as `.tyx` pages: every file in `app/views/pages` is a page, and its path is its URL. `pages/Index.tsx` is `/`, `pages/forgot-password.tsx` is `/forgot-password`, `pages/posts/[id].tsx` is `/posts/:id`. URLs are lowercase, so name pages in kebab-case (`Index` is the one capitalized name: it is the folder's own page). `_layout` wraps the pages, `_not-found` shows for a URL no page has, and `errors/` and `components/` folders hold no pages.
+
+```sh
+npx tylix make:page admin/UserSettings --auth   # app/views/pages/admin/user-settings.tsx → /admin/user-settings
+npx tylix routes                                # every page and API route, in match order
+```
+
+A page exports its component as `default`, and can export plain data next to it:
+
+```tsx title="app/views/pages/Dashboard.tsx"
+// auth: true → guests are sent to /login?next=/dashboard, by the server before any HTML is sent
+export const meta = { auth: true };
+
+export default function Dashboard() { /* ... */ }
+```
+
+`guest: true` is for login and register: a visitor who is already signed in goes on to `?next=` or the dashboard. A page can also export `needs`, the API URLs to load before it shows (`useRouteData()` reads them).
+
+Each framework has the same router under its own names:
+
+| | React | Vue | Svelte | Angular |
+|---|---|---|---|---|
+| From | `@tylix/router/react` | `@tylix/router/vue` | `@tylix/router/svelte` | `@tylix/router/angular` |
+| Links | `<Link>`, `<NavLink>` | `<RouterLink>` | `<a href>` | `<a href>` |
+| The URL | `useParams()`, `useSearch()`, `useLocation()` | `useRoute()`, `useParams()`, `useSearch()` | stores: `useParams()`, `useSearch()`, `useLocation()` | signals: `injectParams()`, `injectSearch()`, `injectLocation()` |
+| Navigate | `useNavigate()` | `useRouter().navigate()` | `useRouter().navigate()` | `injectRouter().navigate()` |
+| Leave guard | `useBlocker(dirty)` | `useBlocker(dirty)` | `useBlocker(() => dirty)` | `injectBlocker(this.dirty)` |
+
+Links prefetch on hover, Back restores the scroll position, and focus moves to the new page. A page whose code is gone after a deploy reloads the app instead of breaking.
+
+### Layouts and groups
+
+The nearest `_layout` wraps a page. A layout that exports `meta = { nested: true }` renders inside the layout above it instead of replacing it, so `pages/dashboard/_layout.tsx` can sit inside `pages/_layout.tsx`. A folder named `_name` groups pages without adding to their URLs: `pages/_marketing/pricing.tsx` is `/pricing`, and `pages/_marketing/_layout.tsx` wraps only the group.
+
+Each layout renders the next level where its children go:
+
+| | Where the next level goes |
+|---|---|
+| React | `<Outlet />` in the app and in each layout |
+| Vue | `<RouterView />` in the app and in each layout |
+| Svelte | `{@render children()}` in each layout, with the app rendering `$view.layouts` (below) |
+| Angular | `outlet = injectOutlet()` and `<ng-container *ngComponentOutlet="outlet.component(); injector: outlet.injector" />` in the app and in each layout |
+
+```svelte title="app/views/App.svelte"
+{#snippet nest(i)}
+  {#if i < $view.layouts.length}
+    {@const Layout = $view.layouts[i]}
+    <Layout>{@render nest(i + 1)}</Layout>
+  {:else if $view.page}
+    {@const Page = $view.page}
+    <Page />
+  {/if}
+{/snippet}
+{@render nest(0)}
+```
+
+The router state's `layouts` lists them outermost first, and `matches` holds each layout's file and `meta`, then the page's. Angular apps use this router in place of `@angular/router`. They import the Tylix helpers from `@tylix/angular/core`, which doesn't need `@angular/router`.
+
+### Search params
+
+A page can say what its query string holds, and gets typed values with defaults:
+
+```tsx title="app/views/pages/posts/Index.tsx"
+export const search = {
+  page: { type: 'integer', default: 1, min: 1 },
+  status: ['active', 'draft'],
+  tags: 'string[]',
+};
+
+export default function Posts() {
+  const [search, setSearch] = useSearch<'posts.index'>(); // { page: number; status?: 'active' | 'draft'; tags: string[] }
+  // ...
+  setSearch({ page: search.page + 1 });
+}
+```
+
+A rule is a type name (`string`, `integer`, `number`, `boolean`, each with `[]` for a list), a list of allowed strings, or `{ type, default, min, max, minLength, maxLength, oneOf }`. A value that breaks its rule (`?page=0`) gets the default instead, with the [validation message](/docs/validation) in the router state's `searchErrors`. `setSearch()` leaves defaults out of the URL. Keys without a rule stay strings.
+
+### Typed routes
+
+`app/views/router.generated.ts` (`.d.ts` in a JavaScript app) lists your pages as types. `tylix dev` keeps it up to date, and `tylix build` and `tylix routes:types` write it too. Your editor and `tsc` then check every link:
+
+```tsx
+router.href('posts.$id', { id: 7 });    // '/posts/7'
+router.href('posts.$id');               // error: needs { id }
+<Link to="post.index">Posts</Link>      // error: no page "post.index"
+navigate(nextPath(search.next));        // fine: a string only known at run time
+```
+
+Commit the file. `tylix routes:types --check` fails in CI when it is out of date, and `tylix check` reports unknown route IDs, missing params and bad search values in JavaScript, `.vue` and `.svelte` files as well.
+
+`router.redirects` (see [Routing](/docs/routing#redirects)) works for these apps too, on every backend.
+
+Apps made before this keep their own router (React Router, vue-router, `@angular/router`, Svelte's built-in one): without `router: "tylix"`, nothing changes.
 
 ## Loading data
 
@@ -167,18 +275,16 @@ The backend describes its routes, and `tylix dev` and `tylix build` turn that in
 
 The server knows who is signed in before any JavaScript runs. For every page request it checks the access-token cookie, runs the app's own `GET /api/me` (in the same process, as that visitor) and puts the answer in the page as `window.__TYLIX_SESSION__`. The first paint already has the user's name and permissions; nothing flickers from "signed out" to "signed in".
 
-`frontend.protected` lists the pages a guest may not open. The server answers those with a redirect to `/login?next=/the/page` before sending any HTML, so private markup never reaches a guest. Inside the app, guard what you show with the session:
+Pages whose meta says `auth: true` (or lists `permissions`), plus the paths in `frontend.protected`, are the pages a guest may not open. The server answers those with a redirect to `/login?next=/the/page` before sending any HTML, so private markup never reaches a guest. The router checks the same meta when the visitor moves between pages, and again when the session changes while a page is open. Inside a page, guard what you show with the session:
 
 ```tsx
-import { RequireAuth, useAuth } from "@tylix/react";
-
-<Route path="/dashboard" element={<RequireAuth><Dashboard /></RequireAuth>} />
+import { useAuth } from "@tylix/react";
 
 const { user, can } = useAuth();
 {can("posts.create") && <NewPostButton />}
 ```
 
-Vue has `useAuth()`, Svelte `useSession()`, Angular `injectAuth()` with `authGuard` and `guestGuard` for routes. The API stays protected on the backend either way (`requireAuth` on Node, `.auth()` in Rust, `Route.Auth()` in Go): the frontend's checks are for display.
+Vue has `useAuth()`, Svelte `useSession()`, Angular `injectAuth()`. The API stays protected on the backend either way (`requireAuth` on Node, `.auth()` in Rust, `Route.Auth()` in Go): the frontend's checks are for display.
 
 ## Error pages
 
@@ -193,19 +299,24 @@ With `frontend.ssr: true`, a page request gets HTML with the page's content and 
 `app/views/entry-server` is where the frontend renders on the server. Tylix calls its `render()` for each page request:
 
 ```tsx title="app/views/entry-server.tsx (React)"
-import { StaticRouter } from "react-router";
+import { RouterProvider } from "@tylix/router/react";
 import { renderWithData } from "@tylix/react/server";
+import { createAppRouter } from "./router";
 import App from "./App";
 
-export function render({ url, session, load, error }) {
-  return renderWithData(
-    () => <StaticRouter location={url}><App /></StaticRouter>,
+export async function render({ url, session, load, error }) {
+  const router = createAppRouter({ url, load, session });
+  await router.ready();                                   // the page's code, its needs, its meta
+  if (router.redirect) return { html: "", redirect: router.redirect };
+  const out = await renderWithData(
+    () => <RouterProvider router={router}><App /></RouterProvider>,
     { session, load, error },
   );
+  return { ...out, data: { ...router.serverData(), ...out.data } };
 }
 ```
 
-`renderWithData` renders, loads every `useApi` URL the page asked for, and renders again until the page has its data. What it loaded goes into the page as `window.__TYLIX_DATA__`, so hydration doesn't fetch it a second time. A component can set the status or redirect through `useServerContext()` (the starter's NotFound page answers 404 this way).
+The router finds the page first (and answers with a redirect when its meta says the visitor may not see it). `renderWithData` then renders, loads every `useApi` URL the page asked for, and renders again until the page has its data. What it loaded goes into the page as `window.__TYLIX_DATA__`, so hydration doesn't fetch it a second time. A component can set the status or redirect through `useServerContext()` (the starter's not-found page answers 404 this way; with `router.strictNotFound`, so does the server, rendered or not).
 
 `load()` calls are API calls made as the visitor, with their cookies: the route's auth, permissions, validation and rate limits apply exactly as for a call from the browser. Only `GET` requests to the app's own `/api/` URLs are allowed during a render.
 
