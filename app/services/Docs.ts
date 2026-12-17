@@ -1,8 +1,13 @@
 /**
- * The documentation content: Markdown files in content/docs, ordered by
- * content/docs/nav.json.
+ * The documentation content: Markdown files in content/docs.
  *
- *   content/docs/installation.md   →  /docs/installation
+ *   content/docs/installation.md     →  /docs/installation       (every framework)
+ *   content/docs/go/index.md         →  /docs/go                 (Tylix Go's overview)
+ *   content/docs/go/routes.md        →  /docs/go/routes
+ *
+ * content/docs/nav.json orders the shared pages; each framework folder
+ * (js, rust, go) has its own nav.json with its name, tagline and sections.
+ * content/docs/moved.json lists old addresses, so old links still land.
  *
  * Each file may start with front matter:
  *   ---
@@ -21,7 +26,12 @@ import { renderMarkdown, type TocItem } from "./Markdown.js";
 const DOCS_DIR = path.resolve(process.cwd(), "content/docs");
 const SLUG_RE = /^[a-z0-9][a-z0-9-]*$/;
 
+/** The frameworks, in the order the header lists them. */
+export const FRAMEWORK_IDS = ["js", "rust", "go"] as const;
+export type FrameworkId = (typeof FRAMEWORK_IDS)[number];
+
 export interface NavItem {
+    /** The page's path under /docs: "installation", "go", "go/routes". */
     slug: string;
     title: string;
     badge?: string;
@@ -30,28 +40,45 @@ export interface NavSection {
     title: string;
     items: NavItem[];
 }
+export interface Framework {
+    id: FrameworkId;
+    name: string;
+    runtime: string;
+    tagline: string;
+    /** Its pages, relative to its folder ("" for the overview), so the sidebar's switcher can keep your place. */
+    pages?: string[];
+}
+export interface Nav {
+    /** The framework this nav is for, or null for the shared pages. */
+    framework: Framework | null;
+    frameworks: Framework[];
+    sections: NavSection[];
+}
 
 export interface DocPage {
     slug: string;
     title: string;
     description: string;
     section: string;
+    framework: Framework | null;
     html: string;
     toc: TocItem[];
     prev: NavItem | null;
     next: NavItem | null;
     editUrl: string;
     updatedAt: string;
+    /** On a framework's overview: sections of the old one-page docs that moved (anchor → path). */
+    movedAnchors?: Record<string, string>;
 }
 
 interface Cached {
     mtimeMs: number;
-    page: Omit<DocPage, "prev" | "next" | "section">;
+    page: Omit<DocPage, "prev" | "next" | "section" | "framework" | "movedAnchors">;
     sections: { id: string; heading: string; text: string }[];
 }
 
 const cache = new Map<string, Cached>();
-let navCache: { mtimeMs: number; nav: NavSection[] } | null = null;
+const jsonCache = new Map<string, { mtimeMs: number; value: unknown }>();
 
 const EDIT_BASE = process.env.DOCS_EDIT_URL ?? "https://github.com/tylixjs/tylix-docs/edit/main/content/docs";
 
@@ -66,22 +93,91 @@ function parseFrontMatter(raw: string): { meta: Record<string, string>; body: st
     return { meta, body: raw.slice(m[0].length) };
 }
 
-export async function getNav(): Promise<NavSection[]> {
-    const file = path.join(DOCS_DIR, "nav.json");
-    const stat = await fs.stat(file);
-    if (navCache && navCache.mtimeMs === stat.mtimeMs) return navCache.nav;
-    const nav = JSON.parse(await fs.readFile(file, "utf-8")) as NavSection[];
-    navCache = { mtimeMs: stat.mtimeMs, nav };
-    return nav;
+async function readJson<T>(rel: string): Promise<T | null> {
+    const file = path.join(DOCS_DIR, rel);
+    const stat = await fs.stat(file).catch(() => null);
+    if (!stat) return null;
+    const hit = jsonCache.get(rel);
+    if (hit && hit.mtimeMs === stat.mtimeMs) return hit.value as T;
+    const value = JSON.parse(await fs.readFile(file, "utf-8")) as T;
+    jsonCache.set(rel, { mtimeMs: stat.mtimeMs, value });
+    return value;
 }
 
-async function load(slug: string): Promise<Cached | null> {
-    if (!SLUG_RE.test(slug)) return null;
-    const file = path.join(DOCS_DIR, `${slug}.md`);
+export function isFramework(id: string): id is FrameworkId {
+    return (FRAMEWORK_IDS as readonly string[]).includes(id);
+}
+
+/** "go/routes" → { framework: "go", file: "go/routes.md" }; "go" → its index; null when malformed. */
+export function parseDocPath(docPath: string): { framework: FrameworkId | null; file: string } | null {
+    const parts = docPath.split("/");
+    if (parts.length === 1 && SLUG_RE.test(parts[0])) {
+        return isFramework(parts[0]) ? { framework: parts[0], file: `${parts[0]}/index.md` } : { framework: null, file: `${parts[0]}.md` };
+    }
+    if (parts.length === 2 && isFramework(parts[0]) && SLUG_RE.test(parts[1]) && parts[1] !== "index") {
+        return { framework: parts[0], file: `${parts[0]}/${parts[1]}.md` };
+    }
+    return null;
+}
+
+interface FrameworkNavFile extends Framework {
+    sections: NavSection[];
+}
+
+async function frameworkNav(id: FrameworkId): Promise<FrameworkNavFile | null> {
+    const raw = await readJson<FrameworkNavFile>(`${id}/nav.json`);
+    if (!raw) return null;
+    // Items name pages inside the folder ("" for the overview): make them paths under /docs.
+    return {
+        ...raw,
+        id,
+        sections: raw.sections.map((s) => ({ ...s, items: s.items.map((i) => ({ ...i, slug: i.slug ? `${id}/${i.slug}` : id })) })),
+    };
+}
+
+export async function getFrameworks(): Promise<Framework[]> {
+    const out: Framework[] = [];
+    for (const id of FRAMEWORK_IDS) {
+        const nav = await frameworkNav(id);
+        if (!nav) continue;
+        const pages = nav.sections.flatMap((s) => s.items.map((i) => (i.slug === id ? "" : i.slug.slice(id.length + 1))));
+        out.push({ id, name: nav.name, runtime: nav.runtime, tagline: nav.tagline, pages });
+    }
+    return out;
+}
+
+/** The sidebar: a framework's sections, or the shared pages' with no framework. */
+export async function getNav(framework: string | null = null): Promise<Nav> {
+    const frameworks = await getFrameworks();
+    if (framework && isFramework(framework)) {
+        const nav = await frameworkNav(framework);
+        if (nav) {
+            const { sections, ...meta } = nav;
+            return { framework: { id: meta.id, name: meta.name, runtime: meta.runtime, tagline: meta.tagline }, frameworks, sections };
+        }
+    }
+    return { framework: null, frameworks, sections: (await readJson<NavSection[]>("nav.json")) ?? [] };
+}
+
+interface Moved {
+    pages: Record<string, string>;
+    anchors: Record<string, Record<string, string>>;
+}
+
+/** Where an old address went ("database" → "js/database"), or null. */
+export async function movedTo(docPath: string): Promise<string | null> {
+    const moved = await readJson<Moved>("moved.json");
+    return moved?.pages[docPath] ?? null;
+}
+
+async function load(docPath: string): Promise<Cached | null> {
+    const parsed = parseDocPath(docPath);
+    if (!parsed) return null;
+    const file = path.join(DOCS_DIR, parsed.file);
     const stat = await fs.stat(file).catch(() => null);
     if (!stat) return null;
 
-    const hit = cache.get(slug);
+    const hit = cache.get(docPath);
     if (hit && hit.mtimeMs === stat.mtimeMs) return hit;
 
     const { meta, body } = parseFrontMatter(await fs.readFile(file, "utf-8"));
@@ -94,34 +190,42 @@ async function load(slug: string): Promise<Cached | null> {
         mtimeMs: stat.mtimeMs,
         sections,
         page: {
-            slug,
-            title: meta.title || titleFromH1 || slug,
+            slug: docPath,
+            title: meta.title || titleFromH1 || docPath,
             description: meta.description ?? "",
             html,
             toc,
-            editUrl: `${EDIT_BASE}/${slug}.md`,
+            editUrl: `${EDIT_BASE}/${parsed.file}`,
             updatedAt: stat.mtime.toISOString(),
         },
     };
-    cache.set(slug, entry);
+    cache.set(docPath, entry);
     return entry;
 }
 
-export async function getDoc(slug: string): Promise<DocPage | null> {
-    const entry = await load(slug);
+export async function getDoc(docPath: string): Promise<DocPage | null> {
+    const entry = await load(docPath);
     if (!entry) return null;
 
-    const nav = await getNav();
-    const flat = nav.flatMap((s) => s.items.map((i) => ({ ...i, section: s.title })));
-    const at = flat.findIndex((i) => i.slug === slug);
+    const parsed = parseDocPath(docPath)!;
+    const nav = await getNav(parsed.framework);
+    const flat = nav.sections.flatMap((s) => s.items.map((i) => ({ ...i, section: s.title })));
+    const at = flat.findIndex((i) => i.slug === docPath);
     const strip = (i: (typeof flat)[number] | undefined) => (i ? { slug: i.slug, title: i.title } : null);
 
-    return {
+    const doc: DocPage = {
         ...entry.page,
+        framework: nav.framework,
         section: at >= 0 ? flat[at].section : "",
         prev: at > 0 ? strip(flat[at - 1]) : null,
         next: at >= 0 ? strip(flat[at + 1]) : null,
     };
+    if (parsed.framework && docPath === parsed.framework) {
+        const moved = await readJson<Moved>("moved.json");
+        const anchors = moved?.anchors[parsed.framework];
+        if (anchors) doc.movedAnchors = anchors;
+    }
+    return doc;
 }
 
 const SNIPPETS_DIR = path.resolve(process.cwd(), "content/snippets");
@@ -243,43 +347,47 @@ export async function search(query: string, limit = 12): Promise<SearchHit[]> {
     const terms = query.toLowerCase().replace(APOSTROPHES, "").split(/\s+/).filter((t) => t.length > 1).slice(0, 6);
     if (terms.length === 0) return [];
 
-    const nav = await getNav();
+    // The shared pages, then each framework's, labelled with its name.
+    const navs = [await getNav(null), ...(await Promise.all(FRAMEWORK_IDS.map((id) => getNav(id)))).filter((n) => n.framework)];
     const scored: { hit: SearchHit; score: number }[] = [];
 
-    for (const section of nav) {
-        for (const item of section.items) {
-            const entry = await load(item.slug);
-            if (!entry) continue;
-            const title = entry.page.title.toLowerCase().replace(APOSTROPHES, "");
-            const desc = entry.page.description.toLowerCase().replace(APOSTROPHES, "");
+    for (const nav of navs) {
+        for (const section of nav.sections) {
+            const sectionLabel = nav.framework ? `${nav.framework.name} · ${section.title}` : section.title;
+            for (const item of section.items) {
+                const entry = await load(item.slug);
+                if (!entry) continue;
+                const title = entry.page.title.toLowerCase().replace(APOSTROPHES, "");
+                const desc = entry.page.description.toLowerCase().replace(APOSTROPHES, "");
 
-            for (const s of entry.sections) {
-                const heading = s.heading.toLowerCase().replace(APOSTROPHES, "");
-                const text = s.text.toLowerCase().replace(APOSTROPHES, "");
-                let score = 0;
-                let all = true;
-                for (const t of terms) {
-                    let hit = 0;
-                    if (title.includes(t)) hit += 6;
-                    if (heading.includes(t)) hit += 8;
-                    if (!s.heading && desc.includes(t)) hit += 3;
-                    if (text.includes(t)) hit += 1 + Math.min(text.split(t).length - 1, 4) * 0.25;
-                    if (hit === 0) all = false;
-                    score += hit;
+                for (const s of entry.sections) {
+                    const heading = s.heading.toLowerCase().replace(APOSTROPHES, "");
+                    const text = s.text.toLowerCase().replace(APOSTROPHES, "");
+                    let score = 0;
+                    let all = true;
+                    for (const t of terms) {
+                        let hit = 0;
+                        if (title.includes(t)) hit += 6;
+                        if (heading.includes(t)) hit += 8;
+                        if (!s.heading && desc.includes(t)) hit += 3;
+                        if (text.includes(t)) hit += 1 + Math.min(text.split(t).length - 1, 4) * 0.25;
+                        if (hit === 0) all = false;
+                        score += hit;
+                    }
+                    if (!all || score === 0) continue;
+                    if (!s.heading) score += 2; // the page itself ranks above its sections
+                    scored.push({
+                        score,
+                        hit: {
+                            slug: item.slug,
+                            page: entry.page.title,
+                            section: sectionLabel,
+                            heading: s.heading,
+                            anchor: s.id,
+                            snippet: snippetAround(s.heading ? s.text : entry.page.description || s.text, terms),
+                        },
+                    });
                 }
-                if (!all || score === 0) continue;
-                if (!s.heading) score += 2; // the page itself ranks above its sections
-                scored.push({
-                    score,
-                    hit: {
-                        slug: item.slug,
-                        page: entry.page.title,
-                        section: section.title,
-                        heading: s.heading,
-                        anchor: s.id,
-                        snippet: snippetAround(s.heading ? s.text : entry.page.description || s.text, terms),
-                    },
-                });
             }
         }
     }

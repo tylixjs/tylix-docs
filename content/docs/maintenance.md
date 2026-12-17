@@ -92,7 +92,7 @@ npx tylix off --allow 203.0.113.7 --allow 2001:db8::1
 
 Requests from these addresses aren't blocked and need no password. Use it for an office or VPN address, or `127.0.0.1` for checks from the server itself.
 
-The address is the one the app sees as the client. Behind nginx this only works with `TRUST_PROXY=true`, otherwise every request comes from nginx's own address ([Deployment](/docs/deployment#production-env)). `::ffff:203.0.113.7` and `203.0.113.7` are the same address.
+The address is the one the app sees as the client. Behind nginx this only works with `TRUST_PROXY=true`, otherwise every request comes from nginx's own address ([Deployment](/docs/js/deployment#production-env)). `::ffff:203.0.113.7` and `203.0.113.7` are the same address.
 
 ## What keeps running
 
@@ -117,7 +117,7 @@ npx tylix on
 
 ## A release with maintenance mode
 
-The release steps from [Deployment](/docs/deployment#releasing-a-new-version), with the site offline while the database changes:
+The release steps from [Deployment](/docs/js/deployment#releasing-a-new-version), with the site offline while the database changes:
 
 ```bash
 cd /srv/my-app

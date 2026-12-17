@@ -78,7 +78,7 @@ template
 A rule is a type name (`string`, `integer`, `number`, `boolean`, each with `[]` for a list), a list of allowed strings, or `{ type, default, min, max, minLength, maxLength, oneOf }`. Rules are plain values, checked when the page compiles.
 
 - `search` holds the values: `?page=2` gives the number `2`. A list is always there, empty when the URL has none.
-- A value that breaks its rule (`?page=0`, `?status=gone`) gets the default instead, and `searchErrors` says why, with the [validation message](/docs/validation).
+- A value that breaks its rule (`?page=0`, `?status=gone`) gets the default instead, and `searchErrors` says why, with the [validation message](/docs/js/validation).
 - `setSearch({ page: 2 })` merges into the current values and goes to the new URL. `null` removes a key, and defaults are left out of the URL. Pass `{ replace: true }` to replace the history entry.
 
 The server render reads the same values from the request. Only pages have a `search` section: a component gets the values as props.

@@ -3,11 +3,12 @@
     "title": "Getting started",
     "items": [
       { "slug": "introduction", "title": "Introduction" },
+      { "slug": "frameworks", "title": "Choose a framework", "badge": "New" },
       { "slug": "installation", "title": "Installation" },
       { "slug": "project-structure", "title": "Project structure" },
       { "slug": "configuration", "title": "Configuration" },
       { "slug": "upgrading", "title": "Upgrading from 1.x" },
-      { "slug": "coming-from-laravel", "title": "Coming from Laravel", "badge": "New" }
+      { "slug": "coming-from-laravel", "title": "Coming from Laravel" }
     ]
   },
   {
@@ -15,59 +16,37 @@
     "items": [
       { "slug": "pages", "title": "Pages" },
       { "slug": "templates", "title": "Template syntax" },
-      { "slug": "forms", "title": "Forms", "badge": "New" },
+      { "slug": "forms", "title": "Forms" },
       { "slug": "components", "title": "Components" },
       { "slug": "icons", "title": "Icons" },
       { "slug": "capabilities", "title": "Capabilities" },
       { "slug": "routing", "title": "Routing & layouts" },
-      { "slug": "translations", "title": "Translations", "badge": "New" },
-      { "slug": "server-rendering", "title": "Server rendering", "badge": "New" }
+      { "slug": "translations", "title": "Translations" },
+      { "slug": "server-rendering", "title": "Server rendering" }
     ]
   },
   {
     "title": "Frontends",
     "items": [
-      { "slug": "frontends", "title": "React, Vue, Svelte & Angular", "badge": "New" },
-      { "slug": "coming-from-react-router", "title": "Coming from React Router", "badge": "New" },
-      { "slug": "coming-from-nextjs", "title": "Coming from Next.js", "badge": "New" }
+      { "slug": "frontends", "title": "React, Vue, Svelte & Angular" },
+      { "slug": "coming-from-react-router", "title": "Coming from React Router" },
+      { "slug": "coming-from-nextjs", "title": "Coming from Next.js" }
     ]
   },
   {
-    "title": "Backend",
+    "title": "Every backend",
     "items": [
-      { "slug": "api-routes", "title": "API routes & controllers" },
-      { "slug": "rust", "title": "Rust backend", "badge": "New" },
-      { "slug": "go", "title": "Go backend", "badge": "New" },
-      { "slug": "coming-from-gin", "title": "Coming from Gin, Echo or Fiber" },
-      { "slug": "database", "title": "Database & ORM" },
       { "slug": "migrations", "title": "Migrations" },
-      { "slug": "validation", "title": "Validation" },
-      { "slug": "authentication", "title": "Authentication" },
-      { "slug": "permissions", "title": "Roles & permissions" },
-      { "slug": "background-jobs", "title": "Queues, schedules & channels" },
-      { "slug": "channels", "title": "Channels (realtime)" },
-      { "slug": "logging", "title": "Logging & observability" },
-      { "slug": "pdf", "title": "PDF documents" },
-      { "slug": "excel", "title": "Excel & CSV" }
+      { "slug": "maintenance", "title": "Maintenance mode" },
+      { "slug": "pwa", "title": "Installable apps (PWA)" }
     ]
   },
   {
     "title": "Tooling",
     "items": [
       { "slug": "cli", "title": "CLI" },
-      { "slug": "tinker", "title": "Tinker" },
-      { "slug": "testing", "title": "Testing components & pages", "badge": "New" },
-      { "slug": "typed-api-client", "title": "Typed API client" },
+      { "slug": "testing", "title": "Testing components & pages" },
       { "slug": "editor-and-devtools", "title": "Editor & DevTools" },
-      { "slug": "plugins", "title": "Plugins" }
-    ]
-  },
-  {
-    "title": "Production",
-    "items": [
-      { "slug": "deployment", "title": "Deployment" },
-      { "slug": "maintenance", "title": "Maintenance mode" },
-      { "slug": "pwa", "title": "Installable apps (PWA)" },
       { "slug": "contributing", "title": "Contributing" }
     ]
   }

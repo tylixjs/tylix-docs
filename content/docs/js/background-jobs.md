@@ -72,9 +72,9 @@ export async function schedule(scheduler: Scheduler) {
 }
 ```
 
-Tasks can use the cache and `broadcast()` to [channels](/docs/channels): `schedule:work` opens the same store as the web server (since 2.4.1; before that, a task's cache writes and broadcasts stayed inside the scheduler process).
+Tasks can use the cache and `broadcast()` to [channels](/docs/js/channels): `schedule:work` opens the same store as the web server (since 2.4.1; before that, a task's cache writes and broadcasts stayed inside the scheduler process).
 
-Keep a task short: for slow work, `dispatch()` a job from the task and let `queue:work` run it with retries. Run exactly one `schedule:work` per app, or each task runs once per scheduler. A Rust app registers its tasks in `server/src/schedule.rs` instead ([Rust backend](/docs/rust#seeders-and-scheduled-tasks)).
+Keep a task short: for slow work, `dispatch()` a job from the task and let `queue:work` run it with retries. Run exactly one `schedule:work` per app, or each task runs once per scheduler. A Rust app registers its tasks in `server/src/schedule.rs` instead ([Rust backend](/docs/rust/jobs#seeders-and-scheduled-tasks)).
 
 ## Channels
 
@@ -85,7 +85,7 @@ npx tylix channels:work
 
 `make:channel` writes a channel in `app/channels.ts` and a demo page. `broadcast()` from a route, job or observer relays through `npx tylix channels:work` to connected browsers, which join with `useChannel("chat")`.
 
-[Channels (realtime)](/docs/channels) covers the backend handlers, `useChannel` in `.tyx`, React, Vue, Svelte and Angular, the store drivers, and running the channel server behind nginx with TLS.
+[Channels (realtime)](/docs/js/channels) covers the backend handlers, `useChannel` in `.tyx`, React, Vue, Svelte and Angular, the store drivers, and running the channel server behind nginx with TLS.
 
 ## Cache and the shared store
 

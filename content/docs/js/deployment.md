@@ -169,7 +169,7 @@ sudo ufw allow 6001/tcp         # channels, if you use them
 # 3000 and 6002 stay closed
 ```
 
-Why the channel server needs its own port, and how `CHANNELS_PORT` differs between the two processes, is explained in [Channels](/docs/channels#behind-nginx-tls).
+Why the channel server needs its own port, and how `CHANNELS_PORT` differs between the two processes, is explained in [Channels](/docs/js/channels#behind-nginx-tls).
 
 ### Running the processes with systemd
 
@@ -288,11 +288,11 @@ npx tylix doctor                            # every setting and where it came fr
 | Every visitor has the same IP in the logs and rate limits | `TRUST_PROXY=true` is missing, or nginx doesn't send `X-Forwarded-For` |
 | `413 Request Entity Too Large` from nginx (an HTML page, not JSON) | Raise `client_max_body_size` above `MAX_BODY_BYTES` |
 | Writes from the browser answer `403` | The page's origin isn't `APP_URL`. Fix `APP_URL`, or add the other origin to `TRUSTED_ORIGINS` |
-| Channels connect on the server but not from browsers | See the troubleshooting table in [Channels](/docs/channels#troubleshooting) |
+| Channels connect on the server but not from browsers | See the troubleshooting table in [Channels](/docs/js/channels#troubleshooting) |
 
 ## Rust and Go apps
 
-An app with `backend: "rust"` or `backend: "go"` builds to a single binary that serves the API and the pages. nginx is configured the same way; the systemd units run the binary instead of Node. See [Rust backend](/docs/rust#building-and-deploying) and [Go backend](/docs/go#building-and-deploying).
+An app with `backend: "rust"` or `backend: "go"` builds to a single binary that serves the API and the pages. nginx is configured the same way; the systemd units run the binary instead of Node. See [Rust backend](/docs/rust/deployment#building-and-deploying) and [Go backend](/docs/go/deployment#building-and-deploying).
 
 | Backend | Release binary | Built by `tylix build` with |
 | --- | --- | --- |

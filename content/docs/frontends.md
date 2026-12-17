@@ -183,7 +183,7 @@ export default function Posts() {
 }
 ```
 
-A rule is a type name (`string`, `integer`, `number`, `boolean`, each with `[]` for a list), a list of allowed strings, or `{ type, default, min, max, minLength, maxLength, oneOf }`. A value that breaks its rule (`?page=0`) gets the default instead, with the [validation message](/docs/validation) in the router state's `searchErrors`. `setSearch()` leaves defaults out of the URL. Keys without a rule stay strings.
+A rule is a type name (`string`, `integer`, `number`, `boolean`, each with `[]` for a list), a list of allowed strings, or `{ type, default, min, max, minLength, maxLength, oneOf }`. A value that breaks its rule (`?page=0`) gets the default instead, with the [validation message](/docs/js/validation) in the router state's `searchErrors`. `setSearch()` leaves defaults out of the URL. Keys without a rule stay strings.
 
 ### Typed routes
 
@@ -269,7 +269,7 @@ if (!result.ok) showErrors(result.data.errors); // 422: { errors: { title: ["...
 
 ### The typed API client
 
-The backend describes its routes, and `tylix dev` and `tylix build` turn that into TypeScript, so a typo in a URL or a field is a type error. On Node the types are in `app/types/api.d.ts`; with a hosted frontend on Rust or Go they go to `app/views/api.generated.ts`, inside the frontend's own TypeScript project. Rust's types come from `#[derive(Api)]` structs, Go's from each handler's return and body types. See [Typed API client](/docs/typed-api-client).
+The backend describes its routes, and `tylix dev` and `tylix build` turn that into TypeScript, so a typo in a URL or a field is a type error. On Node the types are in `app/types/api.d.ts`; with a hosted frontend on Rust or Go they go to `app/views/api.generated.ts`, inside the frontend's own TypeScript project. Rust's types come from `#[derive(Api)]` structs, Go's from each handler's return and body types. See [Typed API client](/docs/js/typed-api-client).
 
 ## Sessions and protected pages
 
@@ -452,14 +452,14 @@ What the server needs:
 - **SSR off:** the binary alone. No Node, no `node_modules`. Copy it, set `.env`, run it.
 - **SSR on:** the binary, `dist/server`, and Node 22 or newer. `npm start` (`tylix start`) runs the binary and points it at Node and the workers.
 
-`npx tylix deploy:init docker` (or `fly`, `render`, `railway`, `pm2`) writes the files for your backend. Its Docker image runs the binary through `tylix start` on Node, so the render workers have Node there; the Dockerfile says so when SSR is on. See [Deployment](/docs/deployment).
+`npx tylix deploy:init docker` (or `fly`, `render`, `railway`, `pm2`) writes the files for your backend. Its Docker image runs the binary through `tylix start` on Node, so the render workers have Node there; the Dockerfile says so when SSR is on. See [Deployment](/docs/js/deployment).
 
 `tylix export` still writes a static site for hosts without a server: every page client-rendered, no session on first paint.
 
 ## Also the same on every backend
 
-- **Channels.** `useChannel("chat")` connects to the backend's channel server; the page gets its port as `window.__TYLIX_CHANNELS_PORT__`. See [Channels](/docs/channels).
-- **Permissions in the page.** `useAuth().can(...)` reads `access` from `/api/me`, which every backend answers in the same shape. See [Roles & permissions](/docs/permissions).
+- **Channels.** `useChannel("chat")` connects to the backend's channel server; the page gets its port as `window.__TYLIX_CHANNELS_PORT__`. See [Channels](/docs/js/channels).
+- **Permissions in the page.** `useAuth().can(...)` reads `access` from `/api/me`, which every backend answers in the same shape. See [Roles & permissions](/docs/js/permissions).
 - **Installable apps.** `npx tylix make:pwa` works for every frontend; each backend serves the service worker and manifest with the same headers. See [PWA](/docs/pwa).
 - **Maintenance mode.** `npx tylix off` shows the status page to new visitors, and open tabs follow it. See [Maintenance mode](/docs/maintenance).
 

@@ -138,6 +138,13 @@ export interface ApiRoutes {
     response: unknown
     auth: false
   }
+  "GET /api/docs/page/:framework/:slug": {
+    params: { framework: string | number; slug: string | number }
+    query: Record<string, string | number | boolean | undefined>
+    body: undefined
+    response: unknown
+    auth: false
+  }
   "GET /api/docs/page/:slug": {
     params: { slug: string | number }
     query: Record<string, string | number | boolean | undefined>
@@ -295,7 +302,10 @@ export interface RouteClient {
   }
   docs: {
     nav(options?: RouteOptions<ApiRoutes["GET /api/docs/nav"]['query']>): Promise<ApiResult<ApiRoutes["GET /api/docs/nav"]['response']>>
-    page(params: ApiRoutes["GET /api/docs/page/:slug"]['params'], options?: RouteOptions<ApiRoutes["GET /api/docs/page/:slug"]['query']>): Promise<ApiResult<ApiRoutes["GET /api/docs/page/:slug"]['response']>>
+    page: {
+      show(params: ApiRoutes["GET /api/docs/page/:framework/:slug"]['params'], options?: RouteOptions<ApiRoutes["GET /api/docs/page/:framework/:slug"]['query']>): Promise<ApiResult<ApiRoutes["GET /api/docs/page/:framework/:slug"]['response']>>
+      showGetById(params: ApiRoutes["GET /api/docs/page/:slug"]['params'], options?: RouteOptions<ApiRoutes["GET /api/docs/page/:slug"]['query']>): Promise<ApiResult<ApiRoutes["GET /api/docs/page/:slug"]['response']>>
+    }
     search(options?: RouteOptions<ApiRoutes["GET /api/docs/search"]['query']>): Promise<ApiResult<ApiRoutes["GET /api/docs/search"]['response']>>
   }
   login(body: ApiRoutes["POST /api/login"]['body'], options?: RouteOptions<ApiRoutes["POST /api/login"]['query']>): Promise<ApiResult<ApiRoutes["POST /api/login"]['response']>>

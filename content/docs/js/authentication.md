@@ -60,7 +60,7 @@ The "Continue with Google / GitHub" buttons appear only for providers that are c
 
 ## Protecting things
 
-On the server, put routes in `protectedRoutes` or wrap them with `auth()` (see [API routes](/docs/api-routes)). `req.user.userId` is the signed-in user.
+On the server, put routes in `protectedRoutes` or wrap them with `auth()` (see [API routes](/docs/js/api-routes)). `req.user.userId` is the signed-in user.
 
 On a `.tyx` page, wait for the `Auth` capability:
 

@@ -43,7 +43,7 @@ server/               the API in Rust (Cargo.toml, src/) or Go (go.mod, main.go,
 └── bin/release/      Go: the release binary (Rust: target/release/)
 ```
 
-See [Rust backend](/docs/rust#project-layout) and [Go backend](/docs/go#project-layout).
+See [Rust backend](/docs/rust/project#project-layout) and [Go backend](/docs/go/project#project-layout).
 
 ## The parts that matter first
 
@@ -53,7 +53,7 @@ Native `.tyx` pages. The file path is the URL: `app/pages/posts/[id].tyx` answer
 
 ### `app/routes`
 
-API routes. `web.ts` exports `publicRoutes` and `protectedRoutes`. Every other file in the folder exports `routes(router, { auth })` and is loaded at start. See [API routes](/docs/api-routes).
+API routes. `web.ts` exports `publicRoutes` and `protectedRoutes`. Every other file in the folder exports `routes(router, { auth })` and is loaded at start. See [API routes](/docs/js/api-routes).
 
 ### `app/models` and `database/migrations`
 

@@ -72,4 +72,4 @@ Tylix fits teams that want one coherent stack rather than a framework plus twent
 
 - [Install Tylix](/docs/installation) and create your first app.
 - Learn the [.tyx page format](/docs/pages).
-- Generate a [feature](/docs/cli#make-things) and explore the [ORM](/docs/database).
+- Generate a [feature](/docs/cli#make-things) and explore the [ORM](/docs/js/database).

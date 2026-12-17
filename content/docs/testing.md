@@ -98,4 +98,4 @@ An error the page logs fails the test, with what was logged. Pass `allowErrors: 
 
 Instead of a file, the target can be source code: `render({ source: "component Hello\n..." })`.
 
-To test API routes without a page, use [`createTestClient()`](/docs/api-routes#testing-routes).
+To test API routes without a page, use [`createTestClient()`](/docs/js/api-routes#testing-routes).

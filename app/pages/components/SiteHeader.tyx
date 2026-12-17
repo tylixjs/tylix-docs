@@ -1,6 +1,6 @@
 component SiteHeader
 
-import { IconSun, IconMoon, IconMenu, IconX, IconSearch, IconGithub } from "tylix-icons"
+import { IconSun, IconMoon, IconMenu, IconX, IconSearch, IconGithub, IconChevronDown, IconArrowRight } from "tylix-icons"
 
 uses
   Theme
@@ -8,11 +8,11 @@ uses
 
 state
   menuOpen: false
+  frameworksOpen: false
 
 computed
   links() {
     return [
-      { label: "Docs", href: "/docs" },
       { label: "Playground", href: "/playground" },
       { label: "Auth", href: "/auth" },
       { label: "Permissions", href: "/permissions" },
@@ -22,7 +22,61 @@ computed
     ]
   }
 
+  // The Frameworks menu: one documentation section per backend language.
+  frameworks() {
+    return [
+      { id: "js", name: "Tylix JS", logo: "/logos/nodejs.svg", mono: false, text: "TypeScript or JavaScript on Node.js. The default, with every package built in." },
+      { id: "rust", name: "Tylix Rust", logo: "/logos/rust.svg", mono: true, text: "Your API in Rust. One multi-threaded binary serves the API and the pages." },
+      { id: "go", name: "Tylix Go", logo: "/logos/go.svg", mono: false, text: "Your API in Go on go.tylix.dev. Fast builds and one static binary." }
+    ]
+  }
+
+onMount {
+  // The Frameworks menu closes on a click elsewhere, on Escape (focus goes
+  // back to its button) and when a link in it is followed.
+  document.addEventListener("click", (event) => {
+    if this.frameworksOpen and not event.target.closest(".tx-nav-menu") {
+      this.frameworksOpen = false
+    }
+  })
+  document.addEventListener("keydown", (event) => {
+    if event.key is "Escape" and this.frameworksOpen {
+      this.frameworksOpen = false
+      const button = document.getElementById("tx-frameworks-btn")
+      if button {
+        button.focus()
+      }
+    }
+  })
+  window.addEventListener("tylix:navigate", () => {
+    this.frameworksOpen = false
+    this.menuOpen = false
+  })
+}
+
 action
+  docsActive() {
+    const path = window.location.pathname
+    if not (path is "/docs" or path.startsWith("/docs/")) {
+      return false
+    }
+    return not this.frameworkActive()
+  }
+
+  frameworkActive() {
+    const first = window.location.pathname.split("/")[2] ?? ""
+    return ["js", "rust", "go"].includes(first)
+  }
+
+  currentFramework(id) {
+    const first = window.location.pathname.split("/")[2] ?? ""
+    return first is id
+  }
+
+  toggleFrameworks() {
+    this.frameworksOpen = not this.frameworksOpen
+  }
+
   isActive(href) {
     const path = window.location.pathname
     return path is href or path.startsWith(href + "/")
@@ -42,6 +96,30 @@ template
       <a href="/changelog" class="hidden sm:inline-flex tx-badge hover:border-line-strong transition-colors -ml-2" title="Latest release">v2.5</a>
 
       <nav class="hidden lg:flex items-center gap-1" aria-label="Main">
+        <a href="/docs" class="tx-nav-link" class:is-active="{{ docsActive() }}">Docs</a>
+        <div class="tx-nav-menu">
+          <button type="button" id="tx-frameworks-btn" class="tx-nav-menu-btn" class:is-active="{{ frameworkActive() }}" onclick="{{ toggleFrameworks() }}" aria-expanded="{{ frameworksOpen }}" aria-controls="tx-frameworks-panel">
+            Frameworks
+            <span class="transition-transform" class:rotate-180="{{ frameworksOpen }}"><IconChevronDown class="w-3.5 h-3.5" /></span>
+          </button>
+{{#if frameworksOpen}}
+          <div id="tx-frameworks-panel" class="tx-nav-panel">
+{{#each fw in frameworks}}
+            <a href="{{ `/docs/${fw.id}` }}" class="tx-fw-item" class:is-active="{{ currentFramework(fw.id) }}" aria-current="{{ currentFramework(fw.id) ? 'true' : null }}" onclick="{{ frameworksOpen = false }}">
+              <span class="tx-fw-logo"><img src="{{ fw.logo }}" alt="" class:is-mono="{{ fw.mono }}" width="20" height="20" /></span>
+              <span>
+                <span class="tx-fw-item-name">{{ fw.name }}</span>
+                <span class="tx-fw-item-text">{{ fw.text }}</span>
+              </span>
+            </a>
+{{/each}}
+            <div class="tx-nav-panel-foot">
+              <a href="/docs/frameworks" onclick="{{ frameworksOpen = false }}">Which one should I choose?</a>
+              <a href="/docs/frameworks" class="inline-flex items-center gap-1" onclick="{{ frameworksOpen = false }}" aria-label="Compare the frameworks">Compare <IconArrowRight class="w-3 h-3" /></a>
+            </div>
+          </div>
+{{/if}}
+        </div>
 {{#each link in links}}
         <a href="{{ link.href }}" class="tx-nav-link" class:is-active="{{ isActive(link.href) }}">{{ link.label }}</a>
 {{/each}}
@@ -80,6 +158,15 @@ template
 {{#if menuOpen}}
     <div id="tx-mobile-menu" class="lg:hidden absolute inset-x-0 top-full border-b border-line bg-canvas shadow-lg">
       <div class="tx-container py-3 flex flex-col">
+        <a href="/docs" class="py-2.5 text-[15px] text-soft hover:text-ink" class:text-ink="{{ docsActive() }}">Docs</a>
+        <p class="pt-3 pb-1 text-[12px] font-semibold uppercase tracking-wide text-faint">Frameworks</p>
+{{#each fw in frameworks}}
+        <a href="{{ `/docs/${fw.id}` }}" class="py-2 pl-3 flex items-center gap-2.5 text-[15px] text-soft hover:text-ink" class:text-ink="{{ currentFramework(fw.id) }}">
+          <img src="{{ fw.logo }}" alt="" class="w-4 h-4 tx-fw-mobile-logo" class:is-mono="{{ fw.mono }}" width="16" height="16" />
+          {{ fw.name }}
+        </a>
+{{/each}}
+        <div class="my-2 border-t border-line"></div>
 {{#each link in links}}
         <a href="{{ link.href }}" class="py-2.5 text-[15px] text-soft hover:text-ink" class:text-ink="{{ isActive(link.href) }}">{{ link.label }}</a>
 {{/each}}

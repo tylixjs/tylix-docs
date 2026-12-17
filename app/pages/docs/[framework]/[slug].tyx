@@ -1,0 +1,15 @@
+page FrameworkDocsPage
+
+// A framework's page: /docs/go/routes is content/docs/go/routes.md.
+// Its overview (/docs/go) is served by docs/[slug].tyx.
+
+import DocsView from "../../components/DocsView"
+
+title "Tylix Docs"
+
+props
+  framework: string
+  slug: string
+
+template
+  <DocsView slug="{{ `${framework}/${slug}` }}" />

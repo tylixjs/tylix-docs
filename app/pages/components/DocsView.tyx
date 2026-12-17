@@ -2,7 +2,14 @@ component DocsView
 
 // One documentation page: sidebar, the rendered Markdown, the on-page
 // table of contents and previous/next links. Content comes from
-// content/docs/<slug>.md through /api/docs/page/:slug.
+// content/docs through /api/docs/page/:slug (shared pages and a
+// framework's overview) or /api/docs/page/:framework/:slug.
+//
+// `slug` is the page's path under /docs: "pages", "go", "go/routes". On a
+// framework's page the sidebar is that framework's (Tylix JS, Rust or Go),
+// with a switcher to the same page in the others. An old address (a page
+// that moved, or a section of the old one-page Rust and Go docs) sends the
+// visitor on.
 
 import { IconArrowLeft, IconArrowRight, IconPencil, IconChevronDown, IconChevronRight, IconMenu } from "tylix-icons"
 import PageLoading from "./PageLoading"
@@ -16,7 +23,9 @@ props
   slug: string
 
 state
-  nav: []
+  sections: []
+  framework: null
+  frameworks: []
   doc: null
   loading: true
   gone: false
@@ -25,7 +34,56 @@ state
   menuOpen: false
   observer: null
 
+computed
+  sharedLinks() {
+    return [
+      { slug: "pages", title: "The .tyx language" },
+      { slug: "routing", title: "Routing & layouts" },
+      { slug: "frontends", title: "React, Vue, Svelte & Angular" },
+      { slug: "migrations", title: "Migrations" },
+      { slug: "cli", title: "CLI" }
+    ]
+  }
+
 action
+  frameworkOf(path) {
+    const first = String(path).split("/")[0]
+    return ["js", "rust", "go"].includes(first) ? first : ""
+  }
+
+  shortName(fw) {
+    return fw.name.replace(/^Tylix\s+/, "")
+  }
+
+  // The same page in another framework when it has one, else its overview.
+  frameworkHref(fw) {
+    const current = this.frameworkOf(this.slug)
+    const rest = current ? this.slug.slice(current.length + 1) : ""
+    if rest and fw.pages and fw.pages.includes(rest) {
+      return `/docs/${fw.id}/${rest}`
+    }
+    return `/docs/${fw.id}`
+  }
+
+  sectionLabel() {
+    if not this.doc {
+      return ""
+    }
+    if this.doc.framework {
+      return this.doc.section ? `${this.doc.framework.name} · ${this.doc.section}` : this.doc.framework.name
+    }
+    return this.doc.section
+  }
+
+  applyNav(nav) {
+    if not nav or not Array.isArray(nav.sections) {
+      return null
+    }
+    this.sections = nav.sections
+    this.framework = nav.framework
+    this.frameworks = nav.frameworks ?? []
+  }
+
   sideClass(itemSlug) {
     return itemSlug is this.slug ? "tx-side-link is-active" : "tx-side-link"
   }
@@ -118,30 +176,36 @@ action
       if target {
         target.scrollIntoView()
         this.activeId = hash
+      } else if this.doc and this.doc.movedAnchors and this.doc.movedAnchors[hash] {
+        // A section of the old one-page Rust or Go docs: it has a page now.
+        window.location.replace(`/docs/${this.doc.movedAnchors[hash]}#${encodeURIComponent(hash)}`)
       }
     }
   }
 
 onMount
   async {
-    const cachedNav = this.readSession("tx-docs:nav")
+    const frameworkId = this.frameworkOf(this.slug)
+    const navKey = "tx-docs:nav:" + (frameworkId ? frameworkId : "shared")
+    const cachedNav = this.readSession(navKey)
     if cachedNav {
       try {
-        this.nav = JSON.parse(cachedNav)
+        this.applyNav(JSON.parse(cachedNav))
         requestAnimationFrame(() => this.keepSidebarPlace())
       } catch (err) {
-        this.nav = []
+        this.sections = []
       }
     }
 
+    const pagePath = this.slug.split("/").map((part) => encodeURIComponent(part)).join("/")
     const [navResult, pageResult] = await Promise.all([
-      useApi("/api/docs/nav"),
-      useApi(`/api/docs/page/${encodeURIComponent(this.slug)}`)
+      useApi(frameworkId ? `/api/docs/nav?framework=${frameworkId}` : "/api/docs/nav"),
+      useApi(`/api/docs/page/${pagePath}`)
     ])
 
     if navResult.ok {
-      this.nav = navResult.data.data
-      this.writeSession("tx-docs:nav", JSON.stringify(this.nav))
+      this.applyNav(navResult.data.data)
+      this.writeSession(navKey, JSON.stringify(navResult.data.data))
     }
 
     if pageResult.ok {
@@ -153,6 +217,10 @@ onMount
           meta.setAttribute("content", this.doc.description)
         }
       }
+    } else if pageResult.status is 404 and pageResult.data and pageResult.data.moved {
+      // An old address: the page lives elsewhere now.
+      window.location.replace(`/docs/${pageResult.data.moved}${window.location.hash}`)
+      return null
     } else if pageResult.status is 404 {
       this.gone = true
       document.title = "Page not found · Tylix Docs"
@@ -178,7 +246,15 @@ template
       </button>
 {{#if menuOpen}}
       <nav id="tx-docs-menu" class="pb-5 max-h-[70vh] overflow-y-auto" aria-label="Documentation">
-{{#each section in nav}}
+        <div class="mt-4">
+          <p class="tx-side-title">Frameworks</p>
+          <div class="tx-fw-switch" role="group" aria-label="Frameworks">
+{{#each fw in frameworks}}
+            <a href="{{ frameworkHref(fw) }}" class="tx-fw-tab" class:is-active="{{ framework and fw.id is framework.id }}">{{ shortName(fw) }}</a>
+{{/each}}
+          </div>
+        </div>
+{{#each section in sections}}
         <div class="mt-4">
           <p class="tx-side-title">{{ section.title }}</p>
 {{#each item in section.items}}
@@ -193,7 +269,33 @@ template
     <div class="tx-docs">
       <aside class="tx-sidebar" aria-label="Documentation">
         <nav>
-{{#each section in nav}}
+{{#if framework}}
+          <div class="tx-fw-card mb-7">
+            <p class="tx-fw-eyebrow">Framework</p>
+            <a href="{{ `/docs/${framework.id}` }}" class="tx-fw-name">{{ framework.name }}</a>
+            <p class="tx-fw-tagline">{{ framework.tagline }}</p>
+            <div class="tx-fw-switch mt-3" role="group" aria-label="Switch framework">
+{{#each fw in frameworks}}
+              <a href="{{ frameworkHref(fw) }}" class="tx-fw-tab" class:is-active="{{ fw.id is framework.id }}" aria-current="{{ fw.id is framework.id ? 'true' : null }}" title="{{ fw.name }}">{{ shortName(fw) }}</a>
+{{/each}}
+            </div>
+          </div>
+{{#else}}
+{{#if frameworks.length > 0}}
+          <div class="mb-7">
+            <p class="tx-side-title">Frameworks</p>
+            <div class="flex flex-col gap-px">
+{{#each fw in frameworks}}
+              <a href="{{ `/docs/${fw.id}` }}" class="tx-side-link">
+                <span>{{ fw.name }}</span>
+                <span class="text-[11px] text-faint">{{ fw.runtime }}</span>
+              </a>
+{{/each}}
+            </div>
+          </div>
+{{/if}}
+{{/if}}
+{{#each section in sections}}
           <div class="mb-7">
             <p class="tx-side-title">{{ section.title }}</p>
             <div class="flex flex-col gap-px">
@@ -208,6 +310,16 @@ template
             </div>
           </div>
 {{/each}}
+{{#if framework}}
+          <div class="mb-7">
+            <p class="tx-side-title">Every framework</p>
+            <div class="flex flex-col gap-px">
+{{#each link in sharedLinks}}
+              <a href="{{ `/docs/${link.slug}` }}" class="tx-side-link"><span>{{ link.title }}</span></a>
+{{/each}}
+            </div>
+          </div>
+{{/if}}
         </nav>
       </aside>
 
@@ -230,7 +342,7 @@ template
         </div>
 {{#else if doc}}
         <article class="max-w-[46rem]">
-          <p class="text-[13px] font-medium text-brand dark:text-link mb-3">{{ doc.section }}</p>
+          <p class="text-[13px] font-medium text-brand dark:text-link mb-3">{{ sectionLabel() }}</p>
           <h1 class="text-[2.25rem] sm:text-[2.625rem] leading-[1.1] font-semibold tracking-[-0.035em] text-ink">{{ doc.title }}</h1>
 {{#if doc.description}}
           <p class="mt-4 text-lg leading-relaxed text-muted">{{ doc.description }}</p>

@@ -517,7 +517,7 @@ With [PM2](https://pm2.keymetrics.io), add the channel server to the `ecosystem.
 },
 ```
 
-For systemd units, see [Deployment](/docs/deployment#running-the-processes-with-systemd).
+For systemd units, see [Deployment](/docs/js/deployment#running-the-processes-with-systemd).
 
 ## Behind nginx (TLS)
 
@@ -571,7 +571,7 @@ server {
 }
 ```
 
-The full file, with the app's own `server` block on port 443 and the redirect from port 80, is in [Deployment](/docs/deployment#nginx).
+The full file, with the app's own `server` block on port 443 and the redirect from port 80, is in [Deployment](/docs/js/deployment#nginx).
 
 Then:
 

@@ -58,7 +58,7 @@ Fields are read and written like state: `this.signup.email = ""` in an action, `
 
 ## Rules
 
-The rules are those of [`@tylix/shared/validation`](/docs/validation), with the same messages, so what the browser says matches what the API answers:
+The rules are those of [`@tylix/shared/validation`](/docs/js/validation), with the same messages, so what the browser says matches what the API answers:
 
 - `required`, `nullable`, `isString`, `isBoolean`, `isInteger`, `isNumber`, `isArray`, `isEmail`, `isUrl`, `isDate`
 - with a value: `minLength(8)`, `maxLength(200)`, `min(0)`, `max(120)`, `oneOf(["draft", "published"])`, `matches(/^[a-z0-9-]+$/)`, `confirmed` (the field must equal `<field>_confirmation`, or `confirmed("other")`)

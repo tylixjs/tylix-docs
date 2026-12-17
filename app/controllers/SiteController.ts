@@ -1,8 +1,9 @@
 /**
  * Controller: SiteController
  *
- *   GET /api/docs/nav              sidebar sections
- *   GET /api/docs/page/:slug       one rendered page (html, toc, prev/next)
+ *   GET /api/docs/nav?framework=   sidebar: a framework's sections (js, rust, go) or the shared ones
+ *   GET /api/docs/page/:slug       one rendered page (html, toc, prev/next); 404 with `moved` for an old address
+ *   GET /api/docs/page/:framework/:slug
  *   GET /api/docs/search?q=        ranked hits across every page
  *   GET /api/site/changelog        releases, from the Hub
  *   GET /api/site/status           state, 90-day uptime, announcements, from the Hub
@@ -11,7 +12,7 @@
  */
 
 import type { TylixRequest, TylixResponse } from "@tylix/core";
-import { getDoc, getNav, getSnippets, search } from "../services/Docs.js";
+import { getDoc, getNav, getSnippets, movedTo, search } from "../services/Docs.js";
 import { changelog, status } from "../services/Hub.js";
 
 function setHeader(res: TylixResponse, name: string, value: string) {
@@ -21,16 +22,20 @@ function setHeader(res: TylixResponse, name: string, value: string) {
 }
 
 export class SiteController {
-    async nav(_req: TylixRequest, res: TylixResponse) {
+    async nav(req: TylixRequest, res: TylixResponse) {
         setHeader(res, "Cache-Control", "public, max-age=60");
-        return res.json({ data: await getNav() });
+        const framework = typeof req.query?.framework === "string" ? req.query.framework : null;
+        return res.json({ data: await getNav(framework) });
     }
 
     async page(req: TylixRequest, res: TylixResponse) {
-        const doc = await getDoc(String(req.params.slug ?? "").toLowerCase());
+        const slug = String(req.params.slug ?? "").toLowerCase();
+        const docPath = req.params.framework ? `${String(req.params.framework).toLowerCase()}/${slug}` : slug;
+        const doc = await getDoc(docPath);
         if (!doc) {
             res.status(404);
-            return res.json({ error: "That page doesn't exist." });
+            const moved = await movedTo(docPath);
+            return res.json(moved ? { error: "That page moved.", moved } : { error: "That page doesn't exist." });
         }
         setHeader(res, "Cache-Control", "public, max-age=60");
         return res.json({ data: doc });

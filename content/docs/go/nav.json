@@ -1,0 +1,94 @@
+{
+  "id": "go",
+  "name": "Tylix Go",
+  "runtime": "Go",
+  "tagline": "Your API in Go on go.tylix.dev: fast builds and one static binary.",
+  "sections": [
+    {
+      "title": "Getting started",
+      "items": [
+        {
+          "slug": "",
+          "title": "Overview"
+        },
+        {
+          "slug": "project",
+          "title": "Project layout"
+        },
+        {
+          "slug": "coming-from-gin",
+          "title": "Coming from Gin, Echo or Fiber"
+        }
+      ]
+    },
+    {
+      "title": "Server",
+      "items": [
+        {
+          "slug": "routes",
+          "title": "Routes & handlers"
+        },
+        {
+          "slug": "validation",
+          "title": "Validation"
+        },
+        {
+          "slug": "auth",
+          "title": "Authentication & permissions"
+        }
+      ]
+    },
+    {
+      "title": "Data",
+      "items": [
+        {
+          "slug": "database",
+          "title": "Database"
+        }
+      ]
+    },
+    {
+      "title": "Background work",
+      "items": [
+        {
+          "slug": "jobs",
+          "title": "Jobs, seeders & schedules"
+        },
+        {
+          "slug": "cache-mail-channels",
+          "title": "Cache, mail & channels"
+        }
+      ]
+    },
+    {
+      "title": "Documents",
+      "items": [
+        {
+          "slug": "pdf-excel",
+          "title": "PDF & Excel"
+        }
+      ]
+    },
+    {
+      "title": "Ship it",
+      "items": [
+        {
+          "slug": "testing",
+          "title": "Testing"
+        },
+        {
+          "slug": "tooling",
+          "title": "Generators & tinker"
+        },
+        {
+          "slug": "deployment",
+          "title": "Building & deploying"
+        },
+        {
+          "slug": "troubleshooting",
+          "title": "Troubleshooting"
+        }
+      ]
+    }
+  ]
+}

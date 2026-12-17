@@ -78,7 +78,7 @@ Links prefetch on hover. Back restores the scroll position. `app/views/router.ge
 
 There are no server components. A page reads the API with `useApi` from your framework's Tylix package. With server rendering on, the server runs those calls for the visitor and sends the HTML with the data already in it. The browser doesn't ask again. To load data before the page shows, export `needs` and read it with `useRouteData()`. See [loading data](/docs/frontends#loading-data).
 
-The API lives in your backend (Node, Rust or Go), not next to the pages. Its routes are typed for the frontend: `tylix dev` writes the types on every save. See the [typed API client](/docs/typed-api-client).
+The API lives in your backend (Node, Rust or Go), not next to the pages. Its routes are typed for the frontend: `tylix dev` writes the types on every save. See the [typed API client](/docs/js/typed-api-client).
 
 ## What else you get
 

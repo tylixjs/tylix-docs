@@ -3,7 +3,7 @@ title: Coming from Laravel
 description: How Laravel's routes, route names, groups, middleware, Blade layouts and route:list map to Tylix pages and the Tylix router.
 ---
 
-Tylix will feel familiar if you know Laravel. It has migrations, models, validators, jobs, mail, policies and an `artisan`-style CLI (`npx tylix make:…`). Routing is where it differs most. Web routes aren't listed in `routes/web.php`: every `.tyx` file in `app/pages` is a page, and its path is its URL. API routes stay in code, in `app/routes`. See [API routes & controllers](/docs/api-routes).
+Tylix will feel familiar if you know Laravel. It has migrations, models, validators, jobs, mail, policies and an `artisan`-style CLI (`npx tylix make:…`). Routing is where it differs most. Web routes aren't listed in `routes/web.php`: every `.tyx` file in `app/pages` is a page, and its path is its URL. API routes stay in code, in `app/routes`. See [API routes & controllers](/docs/js/api-routes).
 
 ## Routes
 
@@ -64,7 +64,7 @@ permissions
   users.manage
 ```
 
-The server checks the permissions before the page shows. A guest is sent to `/login?next=…`. A signed-in visitor without the permission sees the forbidden screen. In a template, `{{#if can("posts.create")}}` works like `@can`, with `cannot()`, `canAny()` and `hasRole()` next to it. The API routes enforce access on their own, as your controllers did. See [Roles & permissions](/docs/permissions).
+The server checks the permissions before the page shows. A guest is sent to `/login?next=…`. A signed-in visitor without the permission sees the forbidden screen. In a template, `{{#if can("posts.create")}}` works like `@can`, with `cannot()`, `canAny()` and `hasRole()` next to it. The API routes enforce access on their own, as your controllers did. See [Roles & permissions](/docs/js/permissions).
 
 ## Blade layouts
 

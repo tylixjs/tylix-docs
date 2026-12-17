@@ -87,16 +87,16 @@ template
       <div class="mt-14 grid sm:grid-cols-2 lg:grid-cols-3 border-l border-t border-line rounded-sm">
         <FeatureCell title="Reactive compiler" text="Pages compile to direct DOM updates with no virtual DOM, and typecheck end to end in TypeScript projects." href="/docs/pages"><IconBolt class="w-[18px] h-[18px]" /></FeatureCell>
         <FeatureCell title="Authentication" text="Login, registration, Google and GitHub, email verification and password reset, on sessions you can revoke." href="/auth"><IconLockClosed class="w-[18px] h-[18px]" /></FeatureCell>
-        <FeatureCell title="One ORM, six databases" text="SQLite to CockroachDB and MongoDB, with migrations, observers, traits and pagination." href="/docs/database"><IconDatabase class="w-[18px] h-[18px]" /></FeatureCell>
-        <FeatureCell title="Validation, once" text="The same rules guard the API and show errors in the browser before the request is sent." href="/docs/validation"><IconShieldCheck class="w-[18px] h-[18px]" /></FeatureCell>
-        <FeatureCell title="Typed API client" text="Your routes become a typed client. A renamed field is a type error, not a production bug." href="/docs/typed-api-client"><IconBraces class="w-[18px] h-[18px]" /></FeatureCell>
-        <FeatureCell title="Queues & schedules" text="Jobs with retries, backoff and delays. Scheduled tasks. Atomic claims across workers." href="/docs/background-jobs"><IconQueue class="w-[18px] h-[18px]" /></FeatureCell>
-        <FeatureCell title="Live channels" text="broadcast() from anywhere on the server, received in every connected browser." href="/docs/background-jobs#channels"><IconSignal class="w-[18px] h-[18px]" /></FeatureCell>
+        <FeatureCell title="One ORM, six databases" text="SQLite to CockroachDB and MongoDB, with migrations, observers, traits and pagination." href="/docs/js/database"><IconDatabase class="w-[18px] h-[18px]" /></FeatureCell>
+        <FeatureCell title="Validation, once" text="The same rules guard the API and show errors in the browser before the request is sent." href="/docs/js/validation"><IconShieldCheck class="w-[18px] h-[18px]" /></FeatureCell>
+        <FeatureCell title="Typed API client" text="Your routes become a typed client. A renamed field is a type error, not a production bug." href="/docs/js/typed-api-client"><IconBraces class="w-[18px] h-[18px]" /></FeatureCell>
+        <FeatureCell title="Queues & schedules" text="Jobs with retries, backoff and delays. Scheduled tasks. Atomic claims across workers." href="/docs/js/background-jobs"><IconQueue class="w-[18px] h-[18px]" /></FeatureCell>
+        <FeatureCell title="Live channels" text="broadcast() from anywhere on the server, received in every connected browser." href="/docs/js/background-jobs#channels"><IconSignal class="w-[18px] h-[18px]" /></FeatureCell>
         <FeatureCell title="Roles & permissions" text="Wildcards, inheritance, denies that always win, teams and expiring grants, in the server and the page." href="/permissions"><IconUserGroup class="w-[18px] h-[18px]" /></FeatureCell>
         <FeatureCell title="Mail, PDF & Excel" text="Seven mail transports, PDF documents with tables, charts and QR codes, and Excel files, in any JS runtime." href="/documents"><IconMail class="w-[18px] h-[18px]" /></FeatureCell>
-        <FeatureCell title="Observability" text="Log channels, request ids, slow-query warnings, Prometheus metrics and health checks." href="/docs/logging"><IconGauge class="w-[18px] h-[18px]" /></FeatureCell>
+        <FeatureCell title="Observability" text="Log channels, request ids, slow-query warnings, Prometheus metrics and health checks." href="/docs/js/logging"><IconGauge class="w-[18px] h-[18px]" /></FeatureCell>
         <FeatureCell title="Installable apps" text="Any app becomes an offline-ready PWA with an install and update prompt, for every frontend." href="/docs/pwa"><IconDeviceMobile class="w-[18px] h-[18px]" /></FeatureCell>
-        <FeatureCell title="Deploy anywhere" text="Docker, Fly, Render, Railway and PM2, or a static export to Netlify, Vercel and Pages." href="/docs/deployment"><IconRocket class="w-[18px] h-[18px]" /></FeatureCell>
+        <FeatureCell title="Deploy anywhere" text="Docker, Fly, Render, Railway and PM2, or a static export to Netlify, Vercel and Pages." href="/docs/js/deployment"><IconRocket class="w-[18px] h-[18px]" /></FeatureCell>
       </div>
     </section>
 

@@ -48,7 +48,7 @@ Results are printed in color, four levels deep and up to 50 array items. History
 
 ## Models
 
-Each file in `app/models` is imported, and its export named like the file becomes a global: `app/models/Post.ts` gives you `Post`. The whole ORM is available. See [Database & ORM](/docs/database).
+Each file in `app/models` is imported, and its export named like the file becomes a global: `app/models/Post.ts` gives you `Post`. The whole ORM is available. See [Database & ORM](/docs/js/database).
 
 ```js
 Post.all()
@@ -286,7 +286,7 @@ dispatch("SendWelcomeEmail", { userId: 1 })                 // queue a job
 dispatch("SendWelcomeEmail", { userId: 1 }, { delay: 60 })  // run in a minute
 ```
 
-`dispatch()` only adds the job to the queue. Run `npx tylix queue:work` to process it. See [Queues, schedules & channels](/docs/background-jobs).
+`dispatch()` only adds the job to the queue. Run `npx tylix queue:work` to process it. See [Queues, schedules & channels](/docs/js/background-jobs).
 
 `cache` is the app cache:
 
@@ -365,7 +365,7 @@ tylix> request("GET", "/api/me", { as: ann })
 { status: 200, data: { id: 4, name: 'Ann', email: 'ann@example.com', ... } }
 ```
 
-`/api/me` returns the user exactly as the browser gets it, without the password hash. With roles and permissions set up, it includes their `access`. To change them, use the [permission commands](/docs/permissions) or the models directly.
+`/api/me` returns the user exactly as the browser gets it, without the password hash. With roles and permissions set up, it includes their `access`. To change them, use the [permission commands](/docs/js/permissions) or the models directly.
 
 ### Reproduce a bug as a specific user
 
@@ -444,7 +444,7 @@ tylix> const { broadcast } = await import("@tylix/core")
 tylix> broadcast("notifications", { text: "Maintenance at 22:00" })
 ```
 
-Every browser on the `notifications` channel receives it, as long as `npx tylix channels:work` is running. See [Channels](/docs/channels).
+Every browser on the `notifications` channel receives it, as long as `npx tylix channels:work` is running. See [Channels](/docs/js/channels).
 
 ### Warm or clear the cache after a deploy
 

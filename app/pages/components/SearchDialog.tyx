@@ -20,7 +20,8 @@ computed
       { slug: "", href: "/whats-new", anchor: "", page: "What's new in 2.5", heading: "", section: "Release notes", snippet: "A Go backend, and React, Vue, Svelte and Angular on Rust and Go with server rendering." },
       { slug: "installation", anchor: "", page: "Installation", heading: "", section: "Getting started", snippet: "Create an app with npm create tylix@latest." },
       { slug: "pages", anchor: "", page: "Pages", heading: "", section: "The .tyx language", snippet: "state, computed, action, onMount and template." },
-      { slug: "database", anchor: "", page: "Database & ORM", heading: "", section: "Backend", snippet: "Models, queries and six database drivers." },
+      { slug: "js/database", anchor: "", page: "Database & ORM", heading: "", section: "Tylix JS · Data & auth", snippet: "Models, queries and six database drivers." },
+      { slug: "frameworks", anchor: "", page: "Choose a framework", heading: "", section: "Getting started", snippet: "Tylix JS, Tylix Rust and Tylix Go, side by side." },
       { slug: "cli", anchor: "", page: "CLI", heading: "", section: "Tooling", snippet: "Every tylix command." }
     ]
   }

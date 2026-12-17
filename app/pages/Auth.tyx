@@ -44,7 +44,7 @@ template
             Revocable sessions, token-theft detection, two-factor and social sign-in, for any JavaScript framework and runtime. No runtime dependencies.
           </p>
           <div class="mt-9 flex flex-wrap items-center gap-3">
-            <a href="/docs/authentication" class="tx-btn tx-btn-primary">Read the docs <IconArrowRight class="w-4 h-4" /></a>
+            <a href="/docs/js/authentication" class="tx-btn tx-btn-primary">Read the docs <IconArrowRight class="w-4 h-4" /></a>
             <a href="https://github.com/Mbiyrukzz/tylix/tree/main/packages/auth" class="tx-btn tx-btn-outline" target="_blank" rel="noopener noreferrer">Source</a>
           </div>
           <div class="mt-6">
@@ -177,7 +177,7 @@ template
             <span class="inline-flex items-center gap-1.5 h-8 px-3 rounded-full border border-line bg-canvas text-[13px] text-soft"><IconCheck class="w-3.5 h-3.5 text-mint" /> {{ r }}</span>
 {{/each}}
           </div>
-          <a href="/docs/authentication" class="tx-link inline-flex items-center gap-1.5 mt-8 text-[15px]">Authentication in Tylix <IconArrowRight class="w-4 h-4" /></a>
+          <a href="/docs/js/authentication" class="tx-link inline-flex items-center gap-1.5 mt-8 text-[15px]">Authentication in Tylix <IconArrowRight class="w-4 h-4" /></a>
         </div>
         <div class="tx-window min-w-0">
           <div class="p-5 sm:p-6 font-mono text-[13px] leading-[1.75] overflow-x-auto">

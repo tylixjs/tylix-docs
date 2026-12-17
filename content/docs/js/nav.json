@@ -1,0 +1,48 @@
+{
+  "id": "js",
+  "name": "Tylix JS",
+  "runtime": "Node.js",
+  "tagline": "TypeScript or JavaScript on Node.js, with every package built in.",
+  "sections": [
+    { "title": "Getting started", "items": [{ "slug": "", "title": "Overview" }] },
+    {
+      "title": "Server",
+      "items": [
+        { "slug": "api-routes", "title": "API routes & controllers" },
+        { "slug": "validation", "title": "Validation" },
+        { "slug": "typed-api-client", "title": "Typed API client" }
+      ]
+    },
+    {
+      "title": "Data & auth",
+      "items": [
+        { "slug": "database", "title": "Database & ORM" },
+        { "slug": "authentication", "title": "Authentication" },
+        { "slug": "permissions", "title": "Roles & permissions" }
+      ]
+    },
+    {
+      "title": "Background work",
+      "items": [
+        { "slug": "background-jobs", "title": "Queues, schedules & channels" },
+        { "slug": "channels", "title": "Channels (realtime)" }
+      ]
+    },
+    {
+      "title": "Documents",
+      "items": [
+        { "slug": "pdf", "title": "PDF documents" },
+        { "slug": "excel", "title": "Excel & CSV" }
+      ]
+    },
+    {
+      "title": "Operations",
+      "items": [
+        { "slug": "logging", "title": "Logging & observability" },
+        { "slug": "tinker", "title": "Tinker" },
+        { "slug": "plugins", "title": "Plugins" },
+        { "slug": "deployment", "title": "Deployment" }
+      ]
+    }
+  ]
+}

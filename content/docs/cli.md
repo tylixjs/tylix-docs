@@ -63,7 +63,7 @@ Running servers notice within a second; nothing restarts. See [Maintenance mode]
 | `npx tylix make:trait HasSlug` | Reusable model behaviour |
 | `npx tylix make:channel chat` | A channel and a demo page |
 | `npx tylix make:mail Welcome` · `make:auth` · `make:icon` | Mail, auth, icons |
-| `npx tylix make:permissions` | [Roles and permissions](/docs/permissions) |
+| `npx tylix make:permissions` | [Roles and permissions](/docs/js/permissions) |
 | `npx tylix make:pwa` | An [installable app](/docs/pwa) |
 | `npx tylix make:queue-retries` | The `available_at` column retries need (apps made before 2.0) |
 | `npx tylix field:add` · `field:remove` | Change a feature's fields with a migration |
@@ -80,11 +80,11 @@ Fields take modifiers after their type: `slug:string:unique`, `status:string:ind
 | `npx tylix routes:graph [--format=mermaid\|dot]` | The pages, grouped by layout |
 | `npx tylix routes:export [--out <file>]` | The routes as JSON. `--table` prints the pages as a `router.routes` table instead |
 | `npx tylix make:redirect <from> <to> [--status=301]` | Add a [redirect](/docs/routing#redirects) to tylix.config |
-| `npx tylix routes:types [--check]` | Write the [typed API client](/docs/typed-api-client) and the page types: `app/types/router.d.ts` for [.tyx pages](/docs/routing#linking-by-route-id), or the [hosted frontend's](/docs/frontends#typed-routes) on the Tylix router. `--check` fails CI when either is stale |
+| `npx tylix routes:types [--check]` | Write the [typed API client](/docs/js/typed-api-client) and the page types: `app/types/router.d.ts` for [.tyx pages](/docs/routing#linking-by-route-id), or the [hosted frontend's](/docs/frontends#typed-routes) on the Tylix router. `--check` fails CI when either is stale |
 | `npx tylix router:compat [--json]` | What changes, page by page, when the app moves to the Tylix router. See [moving to the Tylix router](#moving-to-the-tylix-router) |
 | `npx tylix upgrade [--write]` | Move a React, Vue, Svelte or Angular app's route list to folder pages |
 | `npx tylix plugins` | The plugins loaded and what each adds |
-| `npx tylix deploy:init <adapter> [--force]` | Deployment files. See [Deployment](/docs/deployment) |
+| `npx tylix deploy:init <adapter> [--force]` | Deployment files. See [Deployment](/docs/js/deployment) |
 
 Commands that plugins add run as `tylix <command>`.
 

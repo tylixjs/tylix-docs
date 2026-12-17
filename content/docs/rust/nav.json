@@ -1,0 +1,90 @@
+{
+  "id": "rust",
+  "name": "Tylix Rust",
+  "runtime": "Rust",
+  "tagline": "Your API in Rust: one multi-threaded release binary that serves the API and the pages.",
+  "sections": [
+    {
+      "title": "Getting started",
+      "items": [
+        {
+          "slug": "",
+          "title": "Overview"
+        },
+        {
+          "slug": "project",
+          "title": "Project layout"
+        }
+      ]
+    },
+    {
+      "title": "Server",
+      "items": [
+        {
+          "slug": "routes",
+          "title": "Routes & handlers"
+        },
+        {
+          "slug": "validation",
+          "title": "Validation"
+        },
+        {
+          "slug": "auth",
+          "title": "Authentication & permissions"
+        }
+      ]
+    },
+    {
+      "title": "Data",
+      "items": [
+        {
+          "slug": "database",
+          "title": "Database"
+        }
+      ]
+    },
+    {
+      "title": "Background work",
+      "items": [
+        {
+          "slug": "jobs",
+          "title": "Jobs, seeders & schedules"
+        },
+        {
+          "slug": "cache-mail-channels",
+          "title": "Cache, mail & channels"
+        }
+      ]
+    },
+    {
+      "title": "Documents",
+      "items": [
+        {
+          "slug": "pdf-excel",
+          "title": "PDF & Excel"
+        }
+      ]
+    },
+    {
+      "title": "Ship it",
+      "items": [
+        {
+          "slug": "testing",
+          "title": "Testing"
+        },
+        {
+          "slug": "tooling",
+          "title": "Generators & tinker"
+        },
+        {
+          "slug": "deployment",
+          "title": "Building & deploying"
+        },
+        {
+          "slug": "troubleshooting",
+          "title": "Troubleshooting"
+        }
+      ]
+    }
+  ]
+}

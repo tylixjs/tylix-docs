@@ -62,7 +62,7 @@ template
           <h2 class="tx-h2 mt-4 text-ink">Objects in, PDF out.</h2>
           <p class="tx-lead mt-5">Pass your rows to a table as they are. Columns pick fields by key and format currency, dates and percentages. Text wraps and flows, headings stay with their paragraph, and pages are numbered.</p>
           <div class="mt-8 flex flex-wrap items-center gap-3">
-            <a href="/docs/pdf" class="tx-btn tx-btn-ink tx-btn-sm">PDF docs <IconArrowRight class="w-4 h-4" /></a>
+            <a href="/docs/js/pdf" class="tx-btn tx-btn-ink tx-btn-sm">PDF docs <IconArrowRight class="w-4 h-4" /></a>
             <CopyCommand command="npm install @tylix/pdf" />
           </div>
         </div>
@@ -130,7 +130,7 @@ template
             <h2 class="tx-h2 mt-4 text-ink">Spreadsheets people can actually use.</h2>
             <p class="tx-lead mt-5">One line writes a styled .xlsx: bold headers, a frozen header row with filters, fitted columns and real Excel dates. One line reads a workbook back into objects with their types.</p>
             <div class="mt-8 flex flex-wrap items-center gap-3">
-              <a href="/docs/excel" class="tx-btn tx-btn-ink tx-btn-sm">Excel docs <IconArrowRight class="w-4 h-4" /></a>
+              <a href="/docs/js/excel" class="tx-btn tx-btn-ink tx-btn-sm">Excel docs <IconArrowRight class="w-4 h-4" /></a>
               <CopyCommand command="npm install @tylix/excel" />
             </div>
           </div>

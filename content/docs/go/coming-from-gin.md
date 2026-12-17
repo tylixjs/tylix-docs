@@ -236,7 +236,7 @@ c := tylixtest.New(t, newApp)
 res := c.Get("/api/posts", tylixtest.As(user.ID)).AssertStatus(200)
 ```
 
-`tylixtest` runs requests in-process like `httptest`, but on the app's real database inside a transaction that's rolled back after each test, with mail faked, queued jobs readable (`c.Dispatched("SendInvoice")`) and a clock you can freeze. See [Testing](/docs/go#testing).
+`tylixtest` runs requests in-process like `httptest`, but on the app's real database inside a transaction that's rolled back after each test, with mail faked, queued jobs readable (`c.Dispatched("SendInvoice")`) and a clock you can freeze. See [Testing](/docs/go/testing#testing).
 
 ## Fiber users: net/http, not fasthttp
 
