@@ -90,6 +90,11 @@ With the router engine (and on React, Vue, Svelte and Angular apps on the Tylix 
 
 A redirect shows where it went.
 
+Two buttons help reproduce a bug:
+
+- **Snapshot** copies the URL, the route and the page's state as JSON. **Restore** goes back to it, after a reload or from a snapshot someone sent you. State fields are set as they were; data from a `load` is fetched again.
+- **Replay navigations** runs the page changes recorded so far again, through real link clicks, and times each one.
+
 It works on pages served by `npx tylix dev`, `.tyx` pages and hosted frontends alike, and asks for no site permissions. Production pages don't install the hook it uses.
 
 ### Server timing

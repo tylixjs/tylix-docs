@@ -7,7 +7,7 @@ The Tylix router replaces a route list with a folder. Every file in `app/views/p
 
 ## Move an app with `tylix upgrade`
 
-Apps made before Tylix 2.7 route with React Router in `app/views/AppRoutes.jsx` (or `.tsx`). One command reads that file and moves each routed component to its page file:
+Apps made before Tylix 3.0 route with React Router in `app/views/AppRoutes.jsx` (or `.tsx`). One command reads that file and moves each routed component to its page file:
 
 ```bash
 npx tylix upgrade           # shows the plan, writes nothing

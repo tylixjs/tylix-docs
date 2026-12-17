@@ -129,10 +129,10 @@ Beats     page posts.$id  /posts/:id  (app/pages/posts/[id].tyx), which also fit
 
 `router:compat` tells you what moving to the Tylix router would change, before you change anything.
 
-- **For `.tyx` pages:** what the router engine (`navigation: { engine: "router" }`) does differently on each page, such as a page with `permissions` now navigating in place. Also, pages whose URL changed when `_name` folders became [route groups](/docs/routing#route-groups) in 2.7.
+- **For `.tyx` pages:** what the router engine (the default since 3.0) does differently from the 2.x classic engine on each page, such as a page with `permissions` now navigating in place. Also, pages whose URL changed when `_name` folders became [route groups](/docs/routing#route-groups) in 2.7.
 - **For a React, Vue, Svelte or Angular app on its framework's router:** where `tylix upgrade` would move each routed page.
 
-`upgrade` reads the route list of an app made before 2.7 (`AppRoutes.jsx`, Vue's `router.ts`, `app.routes.ts` or the Svelte starter's `App.svelte`). It moves each routed component to its page file, and turns auth wrappers and guards into each page's `meta`:
+`upgrade` reads the route list of an app made before 3.0 (`AppRoutes.jsx`, Vue's `router.ts`, `app.routes.ts` or the Svelte starter's `App.svelte`). It moves each routed component to its page file, and turns auth wrappers and guards into each page's `meta`:
 
 ```
 $ npx tylix upgrade

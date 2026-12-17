@@ -156,7 +156,7 @@ A folder whose name starts with `_` groups pages without adding to their URL. Us
 
 A group adds nothing to route IDs either: `_marketing/Pricing.tyx` is `pricing`. Two pages that end up at the same URL are reported by `tylix routes:check`.
 
-Before 2.7, a `_name` folder was part of the URL (`/_name/...`). If you relied on that, rename the folder.
+Before 3.0, a `_name` folder was part of the URL (`/_name/...`). If you relied on that, rename the folder or send the old URLs on with [`router.redirects`](#redirects).
 
 ### A route table
 
@@ -261,13 +261,13 @@ onMount {
 
 A layout stays mounted while visitors move between pages that use it, so its `onMount` runs once: the place for listeners like this one. A page's `onMount` runs every time the page is shown; return a function that removes what it added, or listeners pile up.
 
-### The router engine (preview)
+### The router engine
 
-The Tylix router has its own navigation engine, `@tylix/router/native`. It will run every Tylix frontend. Turn it on for your pages with `engine`:
+Since Tylix 3.0, client navigation runs on the Tylix router's engine, `@tylix/router/native`, the same router React, Vue, Svelte and Angular apps use. `navigation: "client"` is all it takes:
 
 ```ts title="tylix.config.ts"
 export default defineConfig({
-  navigation: { mode: "client", engine: "router", viewTransitions: true },
+  navigation: { mode: "client", viewTransitions: true },
 });
 ```
 
@@ -318,7 +318,17 @@ Everything above works the same, including the events. The engine adds:
   {{#if router.state.status === "loading"}}<p>Loading…</p>{{/if}}
   ```
 
-The default engine, `"classic"`, stays the default until Tylix 3. The runtime file carries one engine or the other, so pick one: the router engine adds about 3.5 KB gzipped.
+### The classic engine
+
+Tylix 2.x apps navigated with the classic engine, which has none of the additions above. It is kept through 3.x, so an app can upgrade first and move later:
+
+```ts title="tylix.config.ts"
+export default defineConfig({
+  navigation: { mode: "client", engine: "classic" },
+});
+```
+
+The runtime file carries one engine or the other. The router engine's is about 5 KB larger gzipped (63.9 KB against 58.7 KB). Run `npx tylix router:compat` to see which pages behave differently, then remove the `engine` line. See [Upgrading](/docs/upgrading#from-2x-to-30).
 
 ## Redirects
 
@@ -347,6 +357,53 @@ export default defineConfig({
 - warnings: a redirect to another redirect, and a redirect that an API route or an earlier redirect hides.
 
 Redirects work the same for React, Vue, Svelte and Angular apps on the Tylix router.
+
+## Route rules
+
+Give routes a cache header, a rate limit or a body limit with `router.rules`. Node, Rust and Go apply them the same way, to API routes and pages alike:
+
+```ts title="tylix.config.ts"
+export default defineConfig({
+  router: {
+    rules: [
+      { path: "/api/uploads", methods: ["POST"], bodyLimit: "20mb", rateLimit: "10/m" },
+      { path: "/api/auth/**", rateLimit: { max: 20, window: "1m" } },
+      { path: "/docs/**", cache: "public, max-age=300" },
+    ],
+  },
+});
+```
+
+- `path` is a pattern or a list of them: `/x` exactly, `/x/:id`, `/x/*` for one segment below `/x`, and `/x/**` for `/x` and everything below it. `*` and `**` go last. `methods` limits a rule to some methods.
+- `cache` is the `Cache-Control` header for successful `GET` and `HEAD` answers (`2xx` and `304`).
+- `rateLimit` counts requests per client: `"20/m"`, `"5/10s"` or `{ max, window }`. Over the limit, the answer is `429` with a `Retry-After` header.
+- `bodyLimit` replaces `MAX_BODY_BYTES` for the routes it covers: `"20mb"` or a number of bytes. A bigger body gets `413`.
+- For each setting, the first rule that covers the request wins. So put specific rules before broad ones.
+
+`npx tylix routes:explain /docs/intro` lists the rules that apply to a URL. `tylix routes:check` and `tylix build` report mistakes, including a public cache on a page that needs a signed-in visitor, which a shared cache could hand to someone else.
+
+## Sitemap
+
+`sitemap: true` makes `sitemap.xml` and `robots.txt` from your public pages. Pages that need a signed-in visitor are left out:
+
+```ts title="tylix.config.ts"
+export default defineConfig({
+  app: { url: "https://acme.example" },
+  sitemap: { exclude: ["/drafts"], robots: true },
+  export: {
+    paths: {
+      "posts.$id": async () => (await Post.all()).map((post) => ({ id: post.id })),
+    },
+  },
+});
+```
+
+- The URLs start with `app.url`, or with `sitemap.baseUrl` when you give one.
+- A page with params is listed once for each entry `export.paths` gives its [route ID](#linking-by-route-id). `tylix export` exports the same pages.
+- Past 50,000 URLs, `sitemap.xml` becomes an index of several files.
+- With [locale prefixes](/docs/translations#the-locale-in-the-url), each page is listed once per locale.
+
+`npx tylix build` writes the files to `.tylix/public`, which every backend serves after `public/`. A `sitemap.xml` or `robots.txt` of your own in `public/` wins.
 
 ## Not found
 

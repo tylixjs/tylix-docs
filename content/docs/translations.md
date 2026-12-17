@@ -67,6 +67,24 @@ export default {
 
 A message that is missing in the visitor's locale falls back to the default locale's message, and then to the key itself. While you develop, `tylix dev` warns about each missing message once, in the browser console.
 
+## The locale in the URL
+
+To give each language its own URLs, such as `/fr/about`, turn on `prefix`:
+
+```ts title="tylix.config.ts"
+export default {
+  i18n: { default: "en", locales: ["en", "fr"], prefix: true },
+};
+```
+
+- With `prefix: true`, the default locale has no prefix: `/about` is English and `/fr/about` French. `/en/about` redirects to `/about` (301).
+- With `prefix: "all"`, every locale has one: `/` redirects to `/en` (302).
+- The URL decides the locale, before the cookie and the browser's languages.
+- `href()` and links stay in the current locale. `setLocale()` goes to the same page in the new locale.
+- The [sitemap](/docs/routing#sitemap) lists each page once per locale.
+
+Node, Rust and Go serve the prefixed URLs the same way. This works for `.tyx` pages; React, Vue, Svelte and Angular apps don't have it yet.
+
 ## Switching language
 
 `setLocale()` re-renders every `t()` on the page in the new language at once, without a reload. It also saves the choice in the cookie for the next visit, and for server renders:

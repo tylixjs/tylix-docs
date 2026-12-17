@@ -3,33 +3,32 @@ page WhatsNewPage
 import SnippetWindow from "./components/SnippetWindow"
 import { IconArrowRight, IconSparkles, IconBug, IconTerminal, IconCheck, IconServer, IconLayers, IconGauge } from "tylix-icons"
 
-title "What's new in Tylix 2.5"
+title "What's new in Tylix 3.0"
 
 state
-  goTabs: [
-    { key: "new-go", label: "server/routes/routes.go" },
-    { key: "new-go-create", label: "terminal" }
+  navTabs: [
+    { key: "new-nav-config", label: "tylix.config.ts" },
+    { key: "new-nav-page", label: "app/pages/posts/Edit.tyx" }
   ]
-  frontendTabs: [
-    { key: "new-frontend-config", label: "tylix.config.ts" },
-    { key: "new-go-create", label: "terminal" }
+  layoutTabs: [
+    { key: "new-layouts-tree", label: "app/pages" },
+    { key: "new-layouts-tyx", label: "dashboard/_layout.tyx" }
   ]
-  ssrTabs: [
-    { key: "new-ssr", label: ".env" },
-    { key: "new-ssr-metrics", label: "/metrics" }
+  rulesTabs: [
+    { key: "new-rules", label: "tylix.config.ts" }
   ]
   upgradeTabs: [
     { key: "new-upgrade", label: "terminal" }
   ]
   stacks: [
+    { items: ["tylix", "node"], caption: ".tyx pages on Node" },
+    { items: ["tylix", "rust"], caption: ".tyx pages on Rust" },
     { items: ["tylix", "go"], caption: ".tyx pages on Go" },
-    { items: ["tylix", "react", "go"], caption: "React on Go" },
-    { items: ["tylix", "vue", "rust"], caption: "Vue on Rust" },
-    { items: ["tylix", "svelte", "go"], caption: "Svelte on Go" },
-    { items: ["tylix", "angular", "rust"], caption: "Angular on Rust" }
+    { items: ["react", "vue", "svelte", "angular"], caption: "Folder pages on the same router" }
   ]
   logos: {
     tylix: { name: "Tylix", src: "/logo-mark.svg", mono: false },
+    node: { name: "Node", src: "/logos/nodejs.svg", mono: false },
     rust: { name: "Rust", src: "/logos/rust.svg", mono: true },
     go: { name: "Go", src: "/logos/go.svg", mono: false },
     react: { name: "React", src: "/logos/react.svg", mono: false },
@@ -37,50 +36,56 @@ state
     svelte: { name: "Svelte", src: "/logos/svelte.svg", mono: false },
     angular: { name: "Angular", src: "/logos/angular.svg", mono: true }
   }
-  goPoints: [
-    "backend: \"go\" in tylix.config: the API lives in server/, while the pages, migrations, .env and the CLI stay the same",
-    "The module is go.tylix.dev: routes, models, validation, permissions, auth, jobs, mail, cache, channels, seeders and the scheduler",
-    "SQLite, PostgreSQL, MySQL, MariaDB and CockroachDB with pure Go drivers, so no cgo",
-    "Compatible with Node and Rust: the same tokens, cookies, 422 errors, queue table and store keys",
-    "tylix dev rebuilds on save, tylix test runs go test, tylix check runs go vet, make:feature writes Go",
-    "One release binary serves the API and the pages"
+  routerPoints: [
+    "One matcher, @tylix/router, with Rust and Go twins that pass the same 216 contract cases. The URL a page answers never depends on the backend",
+    "Static paths match 4.6 to 8.6 times faster than find-my-way, and Go's router beats net/http's ServeMux 2.4 to 3 times on them",
+    "No third-party dependencies, in the browser or on the server",
+    "tylix routes lists every route in match order, routes:explain says where a URL goes and why, and routes:check reports routes that can never match",
+    "Route IDs everywhere: href('posts.$id', { id }) and navigateTo, typed in app/types/router.d.ts and completed by the editor"
+  ]
+  navPoints: [
+    "navigateTo() resolves to a status: completed, redirected, cancelled, blocked, superseded, failed or reloaded",
+    "A newer navigation stops the one in flight and aborts its request",
+    "router.block() guards a page with unsaved changes: links, navigateTo, Back and closing the tab",
+    "Focus moves to the new page and the title is announced, for keyboard and screen-reader users",
+    "Pages with a permissions block navigate in place after the server checks the visitor, on every backend",
+    "With ssr: true, the next page's data comes with the navigation from /_tylix/nav",
+    "tylix:navigateerror for 503s and going offline, tylix:updateavailable after a deploy"
+  ]
+  layoutPoints: [
+    "A _layout.tyx with nested true renders inside the one above; shared layouts stay mounted and keep their state",
+    "A folder named _name is a route group: it gives pages a layout without adding to their URL",
+    "A _loading.tyx in a folder replaces app/loading.tyx for the pages below it",
+    "router.routes lists pages as a table, with groups, children and permissions, when folders aren't enough",
+    "Rust and Go serve all of it from the page bundle"
+  ]
+  rulesPoints: [
+    { title: "Redirects", text: "router.redirects sends old URLs on before any page renders: to a path or a route ID, with params and the query kept. tylix make:redirect adds one." },
+    { title: "Route rules", text: "A Cache-Control header, a rate limit (429 with Retry-After) or a body limit per route, applied by Node, Rust and Go alike." },
+    { title: "Sitemaps", text: "sitemap: true makes sitemap.xml and robots.txt from the public pages, with params from export.paths by route ID." },
+    { title: "Locale prefixes", text: "i18n.prefix gives each language its URLs: /about and /fr/about. href() keeps the locale; setLocale() changes it." },
+    { title: "Offline pages", text: "meta offline true keeps a cookie-less copy of a public page in the service worker, so it opens offline." },
+    { title: "Protected routes", text: "A plugin route that could answer for a guarded page or Tylix's own paths is skipped, with a warning." }
   ]
   frontendPoints: [
-    "React, Vue, Svelte and Angular now run on the Rust and Go backends, not only on Node",
-    "tylix build bundles the frontend into the release binary; tylix start runs it with no Node process",
-    "The session, protected pages and pages/errors work as they do on Node",
-    "tylix dev keeps Vite in Node and sends the API, the session and SSR data to the binary; a compile error in server/ shows in the tab",
-    "The typed client goes to app/views/api.generated.ts",
-    "The starter's home page has a Built with row: Tylix, the frontend and the backend"
-  ]
-  ssrPoints: [
-    "The binary starts a few Node render workers that load dist/server and nothing else: no database, no secrets",
-    "A page's load() calls come back to the binary and run as the visitor, so auth and permissions apply",
-    "A slow, crashed or stuck worker means the page goes out client-rendered, never an error. Stuck workers are replaced",
-    "Workers are recycled after a number of renders or above a memory limit",
-    "/ready reports degraded (still 200) while no worker is up; /metrics counts renders, fallbacks and replacements",
-    "tylix doctor checks Node, the build, a worker that starts and a binary from the same build"
-  ]
-  rustPoints: [
-    { title: "PDFs and workbooks", text: "tylix::documents builds PDFs and .xlsx files from Rust, rendered by the same worker as Go." },
-    { title: "Tests in-process", text: "tylix::testing::Client sends requests to the app as a guest or a user, with no port. tylix test runs cargo test." },
-    { title: "Generators and deploy", text: "make:channel, make:pdf and make:export write Rust. deploy:init (Docker, Fly, Render, Railway, pm2) knows a Rust app." },
-    { title: "TOTP and recovery codes", text: "tylix_auth::mfa: the same secrets, codes, URIs and hashes as @tylix/auth." },
-    { title: "Excel from data", text: "@tylix/excel renderXlsx(description): a workbook described as plain data, the twin of renderPdf." },
-    { title: "The same bytes every time", text: "@tylix/pdf takes info.id and ISO creation dates, so the same description gives the same file." }
+    { title: "Folder pages", text: "frontend.router: \"tylix\": every file in app/views/pages is a page, with _layout and _not-found. New apps use it for React, Vue, Svelte and Angular." },
+    { title: "Each framework's names", text: "RouterProvider and Outlet, RouterView and RouterLink, Svelte stores, Angular signals. Angular's replaces @angular/router." },
+    { title: "Guards from meta", text: "export const meta = { auth: true }: the server redirects guests before any HTML is sent, and the router checks again on every navigation." },
+    { title: "tylix upgrade", text: "Moves a React Router, vue-router or @angular/router route list to folder pages, and keeps the app running on its old router until you switch." },
+    { title: "DevTools routes", text: "The route table, the layout chain, each navigation's timings and guard answer, snapshots you can restore and navigations you can replay." },
+    { title: "Coming from…", text: "Guides for React Router, Next.js and Laravel developers." }
   ]
   fixes: [
-    "isDate accepted days that don't exist (2026-02-30). It now checks the calendar; Rust also rejects impossible times like T25:00.",
-    "One badly encoded cookie (bad=%E0%A4%A) made every API route answer 400. The value is now kept as sent.",
-    "tylix dev: a Rust or Go backend that failed its first build emptied the typed API client.",
-    "tylix tinker in a Rust or Go app started the backend twice.",
-    "The React, Vue, Svelte and Angular starters on Rust and Go named app/controllers and the Node API. They now point at server/ and name the backend."
+    "A tab still loading when another tab logged out could come up signed in. It now shows the visitor signed out.",
+    "The Angular starter's forms no longer drop text typed before the app starts.",
+    "New Rust apps build again: tylix-macros no longer relies on a syn feature that other crates happened to turn on.",
+    "Server-rendered pages with translations carry the visitor's <html lang>, on Node, Rust and Go."
   ]
   earlier: [
-    { version: "2.4", title: "Maintenance mode and a sturdier database", text: "tylix off and tylix on, with open tabs following along. SQLite in WAL mode, count() and paginate() in the database, transactions that belong to their code, and a queue that brings stalled jobs back." },
-    { version: "2.3", title: "Rust apps are Rust", text: "No unused Node API in a Rust app; make:feature, make:api and make:service write Rust; 34 new icons (571 in all)." },
-    { version: "2.2", title: "The Rust backend", text: "backend: 'rust', precompiled pages in .tylix/pages, a faster tylix dev, and error pages in app/pages/errors/<status>.tyx." },
-    { version: "2.1", title: "Permissions and installable apps", text: "@tylix/permissions with roles, grants and wildcards, @tylix/pwa, and authentication in every new app." }
+    { version: "2.6", title: "Native pages grow up", text: "Server rendering for .tyx pages, keyed lists and batched updates, translations, component tests with render(), forms from the route, load with stream and every, persisted state, portals and a dev error overlay." },
+    { version: "2.5", title: "Go, and every frontend everywhere", text: "The Go backend, React, Vue, Svelte and Angular on Rust and Go, and render workers for server rendering in production." },
+    { version: "2.4", title: "Maintenance mode and a sturdier database", text: "tylix off and tylix on, SQLite in WAL mode, count() and paginate() in the database, and a queue that brings stalled jobs back." },
+    { version: "2.1 to 2.3", title: "Permissions, PWAs and Rust", text: "@tylix/permissions, @tylix/pwa, authentication in every new app, and the Rust backend with precompiled pages." }
   ]
 
 action
@@ -96,140 +101,162 @@ template
     <section class="relative overflow-hidden border-b border-line">
       <div class="tx-dots absolute inset-0 -z-0 opacity-70" aria-hidden="true"></div>
       <div class="relative tx-container pt-16 sm:pt-24 pb-20 max-w-3xl">
-        <p class="inline-flex items-center gap-2 font-mono text-[13px] text-muted"><IconSparkles class="w-4 h-4 text-brand dark:text-link" /> Release notes <span class="tx-badge h-5 border-0 bg-brand-soft text-brand dark:text-link">2.5.0</span></p>
-        <h1 class="tx-display mt-6 text-ink">What's new in Tylix 2.5</h1>
+        <p class="inline-flex items-center gap-2 font-mono text-[13px] text-muted"><IconSparkles class="w-4 h-4 text-brand dark:text-link" /> Release notes <span class="tx-badge h-5 border-0 bg-brand-soft text-brand dark:text-link">3.0.0</span></p>
+        <h1 class="tx-display mt-6 text-ink">What's new in Tylix 3.0</h1>
         <p class="tx-lead mt-6 max-w-[40rem]">
-          A Go backend, and every frontend on every backend: React, Vue, Svelte and Angular now run on Rust and Go, with server rendering ready for production. Every @tylix package shares one version and is released together.
+          One router for every Tylix app: the same matching on Node, Rust and Go, client navigation that knows where it is going, nested layouts, and folder pages for React, Vue, Svelte and Angular. Every @tylix package shares one version and is released together.
         </p>
         <nav class="mt-9 flex flex-wrap items-center gap-2" aria-label="On this page">
-          <a href="#go" class="tx-btn tx-btn-primary tx-btn-sm">Go backend</a>
-          <a href="#frontends" class="tx-btn tx-btn-outline tx-btn-sm">Frontends on Rust &amp; Go</a>
-          <a href="#ssr" class="tx-btn tx-btn-outline tx-btn-sm">Server rendering</a>
-          <a href="#rust" class="tx-btn tx-btn-outline tx-btn-sm">Rust &amp; documents</a>
+          <a href="#router" class="tx-btn tx-btn-primary tx-btn-sm">One router</a>
+          <a href="#navigation" class="tx-btn tx-btn-outline tx-btn-sm">Navigation</a>
+          <a href="#layouts" class="tx-btn tx-btn-outline tx-btn-sm">Layouts &amp; groups</a>
+          <a href="#rules" class="tx-btn tx-btn-outline tx-btn-sm">Rules &amp; sitemaps</a>
+          <a href="#frontends" class="tx-btn tx-btn-outline tx-btn-sm">Frontends &amp; tools</a>
           <a href="#fixes" class="tx-btn tx-btn-outline tx-btn-sm">Fixes</a>
           <a href="#upgrade" class="tx-btn tx-btn-ghost tx-btn-sm">Upgrade</a>
         </nav>
       </div>
     </section>
 
-    <section id="go" class="tx-container py-24 sm:py-28 scroll-mt-20">
+    <section id="router" class="tx-container py-24 sm:py-28 scroll-mt-20">
       <div class="grid lg:grid-cols-12 gap-14 lg:gap-10 items-start">
         <div class="lg:col-span-5">
-          <p class="tx-eyebrow inline-flex items-center gap-2"><img src="/logos/go.svg" alt="" class="w-5 h-5" /> go.tylix.dev</p>
-          <h2 class="tx-h2 mt-4 text-ink">Write your server in Go.</h2>
+          <p class="tx-eyebrow inline-flex items-center gap-2"><IconServer class="w-4 h-4" /> @tylix/router</p>
+          <h2 class="tx-h2 mt-4 text-ink">One router, on every backend.</h2>
           <ul class="mt-6 space-y-3">
-{{#each p in goPoints}}
+{{#each p in routerPoints}}
             <li class="flex gap-3 text-[15px] leading-relaxed text-soft"><IconCheck class="w-4 h-4 mt-1 shrink-0 text-brand dark:text-link" /><span>{{ p }}</span></li>
 {{/each}}
           </ul>
           <div class="mt-8 flex flex-wrap items-center gap-3">
-            <a href="/docs/go" class="tx-btn tx-btn-ink tx-btn-sm">Go backend docs <IconArrowRight class="w-4 h-4" /></a>
-            <a href="/docs/go/coming-from-gin" class="tx-btn tx-btn-outline tx-btn-sm">Coming from Gin, Echo or Fiber</a>
+            <a href="/docs/routing" class="tx-btn tx-btn-ink tx-btn-sm">Routing docs <IconArrowRight class="w-4 h-4" /></a>
+            <a href="/docs/cli#tylix-routes" class="tx-btn tx-btn-outline tx-btn-sm">tylix routes</a>
           </div>
         </div>
         <div class="lg:col-span-7 min-w-0">
-          <SnippetWindow tabs="{{ goTabs }}" />
-          <figure class="doc-figure">
-            <img src="/img/docs/starter-tyx-go.webp" alt="The .tyx starter on the Go backend." class="doc-shot is-light" loading="lazy" decoding="async" />
-            <img src="/img/docs/starter-tyx-go-dark.webp" alt="The .tyx starter on the Go backend." class="doc-shot is-dark" loading="lazy" decoding="async" />
-            <figcaption>The starter on Go: .tyx pages, the API in server/.</figcaption>
-          </figure>
+          <div class="doc-stack" style="margin-top: 0">
+{{#each s in stacks}}
+            <div class="doc-stack-row">
+{{#each id in s.items}}
+              <span class="doc-stack-item"><img src="{{ logos[id].src }}" alt="" class="{{ logoClass(id) }}" />{{ logos[id].name }}</span>
+{{/each}}
+              <span class="doc-stack-caption">{{ s.caption }}</span>
+            </div>
+{{/each}}
+          </div>
         </div>
       </div>
     </section>
 
-    <section id="frontends" class="border-y border-line bg-raised scroll-mt-20">
+    <section id="navigation" class="border-y border-line bg-raised scroll-mt-20">
       <div class="tx-container py-24 sm:py-28">
         <div class="grid lg:grid-cols-12 gap-14 lg:gap-10 items-start">
           <div class="lg:col-span-5">
-            <p class="tx-eyebrow inline-flex items-center gap-2"><IconLayers class="w-4 h-4" /> Every frontend, every backend</p>
-            <h2 class="tx-h2 mt-4 text-ink">React, Vue, Svelte and Angular on Rust and Go.</h2>
+            <p class="tx-eyebrow inline-flex items-center gap-2"><IconGauge class="w-4 h-4" /> The router engine, now the default</p>
+            <h2 class="tx-h2 mt-4 text-ink">Client navigation that knows where it is going.</h2>
             <ul class="mt-6 space-y-3">
-{{#each p in frontendPoints}}
+{{#each p in navPoints}}
               <li class="flex gap-3 text-[15px] leading-relaxed text-soft"><IconCheck class="w-4 h-4 mt-1 shrink-0 text-brand dark:text-link" /><span>{{ p }}</span></li>
 {{/each}}
             </ul>
             <div class="mt-8 flex flex-wrap items-center gap-3">
-              <a href="/docs/frontends" class="tx-btn tx-btn-ink tx-btn-sm">Frontends docs <IconArrowRight class="w-4 h-4" /></a>
-              <a href="/docs/rust" class="tx-btn tx-btn-outline tx-btn-sm">Rust backend</a>
+              <a href="/docs/routing#the-router-engine" class="tx-btn tx-btn-ink tx-btn-sm">The router engine <IconArrowRight class="w-4 h-4" /></a>
+              <a href="/docs/routing#the-classic-engine" class="tx-btn tx-btn-outline tx-btn-sm">Keeping the 2.x engine</a>
             </div>
           </div>
           <div class="lg:col-span-7 min-w-0">
-            <div class="doc-stack" style="margin-top: 0">
-{{#each s in stacks}}
-              <div class="doc-stack-row">
-{{#each id in s.items}}
-                <span class="doc-stack-item"><img src="{{ logos[id].src }}" alt="" class="{{ logoClass(id) }}" />{{ logos[id].name }}</span>
-{{/each}}
-                <span class="doc-stack-caption">{{ s.caption }}</span>
-              </div>
-{{/each}}
-            </div>
-            <div class="mt-6">
-              <SnippetWindow tabs="{{ frontendTabs }}" />
-            </div>
+            <SnippetWindow tabs="{{ navTabs }}" />
           </div>
         </div>
-        <figure class="doc-figure" style="margin-top: 4rem">
-          <img src="/img/docs/starter-gallery.webp" alt="Three starters: Vue on Rust, Svelte on Go and Angular on Go." class="doc-shot is-light" loading="lazy" decoding="async" />
-          <img src="/img/docs/starter-gallery-dark.webp" alt="Three starters: Vue on Rust, Svelte on Go and Angular on Go." class="doc-shot is-dark" loading="lazy" decoding="async" />
-          <figcaption>Vue on Rust, Svelte on Go, Angular on Go: each starter says what it is built with.</figcaption>
-        </figure>
       </div>
     </section>
 
-    <section id="ssr" class="tx-container py-24 sm:py-28 scroll-mt-20">
+    <section id="layouts" class="tx-container py-24 sm:py-28 scroll-mt-20">
       <div class="grid lg:grid-cols-12 gap-14 lg:gap-10 items-start">
         <div class="lg:col-span-5">
-          <p class="tx-eyebrow inline-flex items-center gap-2"><IconGauge class="w-4 h-4" /> Render workers</p>
-          <h2 class="tx-h2 mt-4 text-ink">Server rendering on Rust and Go, ready for production.</h2>
+          <p class="tx-eyebrow inline-flex items-center gap-2"><IconLayers class="w-4 h-4" /> Nested layouts</p>
+          <h2 class="tx-h2 mt-4 text-ink">Layouts inside layouts, and folders that stay out of the URL.</h2>
           <ul class="mt-6 space-y-3">
-{{#each p in ssrPoints}}
+{{#each p in layoutPoints}}
             <li class="flex gap-3 text-[15px] leading-relaxed text-soft"><IconCheck class="w-4 h-4 mt-1 shrink-0 text-brand dark:text-link" /><span>{{ p }}</span></li>
 {{/each}}
           </ul>
           <div class="mt-8">
-            <a href="/docs/frontends#server-rendering" class="tx-btn tx-btn-ink tx-btn-sm">How it works <IconArrowRight class="w-4 h-4" /></a>
+            <a href="/docs/routing#nested-layouts" class="tx-btn tx-btn-ink tx-btn-sm">Layouts docs <IconArrowRight class="w-4 h-4" /></a>
           </div>
         </div>
         <div class="lg:col-span-7 min-w-0">
-          <SnippetWindow tabs="{{ ssrTabs }}" />
+          <SnippetWindow tabs="{{ layoutTabs }}" />
         </div>
       </div>
     </section>
 
-    <section id="rust" class="border-y border-line bg-raised scroll-mt-20">
+    <section id="rules" class="border-y border-line bg-raised scroll-mt-20">
       <div class="tx-container py-20 sm:py-24">
-        <p class="tx-eyebrow inline-flex items-center gap-2"><IconServer class="w-4 h-4" /> Rust, PDF &amp; Excel</p>
-        <h2 class="tx-h2 mt-4 text-ink">Rust catches up with Go.</h2>
-        <div class="mt-10 grid md:grid-cols-3 gap-px bg-line border border-line rounded-xl overflow-hidden">
-{{#each p in rustPoints}}
+        <div class="grid lg:grid-cols-12 gap-14 lg:gap-10 items-start">
+          <div class="lg:col-span-5">
+            <p class="tx-eyebrow inline-flex items-center gap-2"><IconServer class="w-4 h-4" /> Node, Rust and Go alike</p>
+            <h2 class="tx-h2 mt-4 text-ink">Redirects, rules, sitemaps and locales in one config.</h2>
+            <p class="tx-lead mt-5">Each is set once in tylix.config, applied by every backend, and checked by tylix routes:check and tylix build.</p>
+          </div>
+          <div class="lg:col-span-7 min-w-0">
+            <SnippetWindow tabs="{{ rulesTabs }}" />
+          </div>
+        </div>
+        <div class="mt-12 grid md:grid-cols-3 gap-px bg-line border border-line rounded-xl overflow-hidden">
+{{#each p in rulesPoints}}
           <div class="bg-canvas p-7">
             <h3 class="text-[15px] font-semibold text-ink">{{ p.title }}</h3>
             <p class="mt-2 text-sm leading-relaxed text-muted">{{ p.text }}</p>
           </div>
 {{/each}}
         </div>
+        <div class="mt-8 flex flex-wrap items-center gap-3">
+          <a href="/docs/routing#route-rules" class="tx-btn tx-btn-ink tx-btn-sm">Route rules <IconArrowRight class="w-4 h-4" /></a>
+          <a href="/docs/routing#sitemap" class="tx-btn tx-btn-outline tx-btn-sm">Sitemap</a>
+          <a href="/docs/translations#the-locale-in-the-url" class="tx-btn tx-btn-outline tx-btn-sm">Locale prefixes</a>
+          <a href="/docs/pwa#offline-pages" class="tx-btn tx-btn-outline tx-btn-sm">Offline pages</a>
+        </div>
       </div>
     </section>
 
-    <section id="fixes" class="tx-container py-20 sm:py-24 scroll-mt-20">
-      <h2 class="tx-h2 text-ink inline-flex items-center gap-3"><IconBug class="w-6 h-6 text-muted" /> Fixed in 2.5</h2>
-      <ul class="mt-8 space-y-2.5 max-w-3xl">
-{{#each f in fixes}}
-        <li class="text-sm leading-relaxed text-muted pl-4 border-l-2 border-line">{{ f }}</li>
-{{/each}}
-      </ul>
-
-      <h2 class="tx-h2 mt-20 text-ink">Since 2.1</h2>
-      <div class="mt-8 grid md:grid-cols-2 gap-px bg-line border border-line rounded-xl overflow-hidden">
-{{#each e in earlier}}
+    <section id="frontends" class="tx-container py-20 sm:py-24 scroll-mt-20">
+      <p class="tx-eyebrow inline-flex items-center gap-2"><IconLayers class="w-4 h-4" /> React, Vue, Svelte, Angular</p>
+      <h2 class="tx-h2 mt-4 text-ink">The same router for hosted frontends, and the tools around it.</h2>
+      <div class="mt-10 grid md:grid-cols-3 gap-px bg-line border border-line rounded-xl overflow-hidden">
+{{#each p in frontendPoints}}
         <div class="bg-canvas p-7">
-          <p class="font-mono text-[12px] text-faint">{{ e.version }}</p>
-          <h3 class="mt-1 text-[15px] font-semibold text-ink">{{ e.title }}</h3>
-          <p class="mt-2 text-sm leading-relaxed text-muted">{{ e.text }}</p>
+          <h3 class="text-[15px] font-semibold text-ink">{{ p.title }}</h3>
+          <p class="mt-2 text-sm leading-relaxed text-muted">{{ p.text }}</p>
         </div>
 {{/each}}
+      </div>
+      <div class="mt-8 flex flex-wrap items-center gap-3">
+        <a href="/docs/frontends" class="tx-btn tx-btn-ink tx-btn-sm">Frontends docs <IconArrowRight class="w-4 h-4" /></a>
+        <a href="/docs/coming-from-react-router" class="tx-btn tx-btn-outline tx-btn-sm">Coming from React Router</a>
+        <a href="/docs/editor-and-devtools#tylix-devtools" class="tx-btn tx-btn-outline tx-btn-sm">DevTools</a>
+      </div>
+    </section>
+
+    <section id="fixes" class="border-t border-line scroll-mt-20">
+      <div class="tx-container py-20 sm:py-24">
+        <h2 class="tx-h2 text-ink inline-flex items-center gap-3"><IconBug class="w-6 h-6 text-muted" /> Fixed in 3.0</h2>
+        <ul class="mt-8 space-y-2.5 max-w-3xl">
+{{#each f in fixes}}
+          <li class="text-sm leading-relaxed text-muted pl-4 border-l-2 border-line">{{ f }}</li>
+{{/each}}
+        </ul>
+
+        <h2 class="tx-h2 mt-20 text-ink">Earlier releases</h2>
+        <div class="mt-8 grid md:grid-cols-2 gap-px bg-line border border-line rounded-xl overflow-hidden">
+{{#each e in earlier}}
+          <div class="bg-canvas p-7">
+            <p class="font-mono text-[12px] text-faint">{{ e.version }}</p>
+            <h3 class="mt-1 text-[15px] font-semibold text-ink">{{ e.title }}</h3>
+            <p class="mt-2 text-sm leading-relaxed text-muted">{{ e.text }}</p>
+          </div>
+{{/each}}
+        </div>
       </div>
     </section>
 
@@ -237,11 +264,11 @@ template
       <div class="tx-container py-24 sm:py-28 grid lg:grid-cols-12 gap-14 lg:gap-10 items-start">
         <div class="lg:col-span-5">
           <p class="tx-eyebrow inline-flex items-center gap-2"><IconTerminal class="w-4 h-4" /> Upgrading from 2.x</p>
-          <h2 class="tx-h2 mt-4 text-ink">Update the packages. Nothing else changes.</h2>
-          <p class="tx-lead mt-5">2.5 adds backends and frontends; a Node app keeps working as it was. Go and Rust apps follow <code class="font-mono text-[0.9em] text-ink">main</code> of go.tylix.dev and the tylix crate, so update those too.</p>
+          <h2 class="tx-h2 mt-4 text-ink">Update the packages, then check two things.</h2>
+          <p class="tx-lead mt-5">Apps with client navigation now use the router engine; one config line keeps the 2.x engine through 3.x. Page folders named _name became route groups and left the URL. Everything else works as it did.</p>
           <div class="mt-8 flex flex-wrap items-center gap-3">
-            <a href="/changelog" class="tx-btn tx-btn-ink tx-btn-sm">Changelog <IconArrowRight class="w-4 h-4" /></a>
-            <a href="https://github.com/Mbiyrukzz/tylix/blob/main/CHANGELOG.md" class="tx-btn tx-btn-outline tx-btn-sm" target="_blank" rel="noopener noreferrer">Full changelog</a>
+            <a href="/docs/upgrading" class="tx-btn tx-btn-ink tx-btn-sm">Upgrade guide <IconArrowRight class="w-4 h-4" /></a>
+            <a href="/changelog" class="tx-btn tx-btn-outline tx-btn-sm">Changelog</a>
           </div>
         </div>
         <div class="lg:col-span-7 min-w-0">

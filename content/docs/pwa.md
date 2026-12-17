@@ -27,6 +27,22 @@ Tylix serves the manifest and the service worker. Icons and `offline.html` live 
 > [!IMPORTANT]
 > Pages are never cached, because they can hold a signed-in user's data. Visitors who are offline get `public/offline.html` instead.
 
+## Offline pages
+
+A public `.tyx` page can open offline too. Mark it in its `meta` section:
+
+```tyx title="app/pages/docs/Index.tyx"
+page DocsHome
+
+meta
+  offline true
+
+template
+  <h1>Docs</h1>
+```
+
+The service worker keeps a copy of it: a page without params when the worker installs, a page with params (`/docs/:slug`) each time it is visited. The copy is fetched without cookies, so it never holds a signed-in visitor's data. For the same reason, `offline true` on a page that needs a signed-in visitor is an error in `tylix check`, `tylix routes:check` and `tylix build`.
+
 ## On a .tyx page
 
 The `Pwa` capability exposes the state:

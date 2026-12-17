@@ -66,7 +66,7 @@ Tylix fits teams that want one coherent stack rather than a framework plus twent
 - want to keep a frontend you already know. React, Vue, Svelte and Angular are first-class.
 
 > [!NOTE]
-> Tylix is **stable (2.1)** and follows [semantic versioning](https://semver.org). 2.x releases add features and fix bugs without breaking your app. Anything that would break it waits for 3.0. See the [changelog](/changelog).
+> Tylix is **stable (3.0)** and follows [semantic versioning](https://semver.org). 3.x releases add features and fix bugs without breaking your app. Anything that would break it waits for 4.0. See the [changelog](/changelog).
 
 ## Next steps
 

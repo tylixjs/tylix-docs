@@ -7,7 +7,7 @@
       { "slug": "installation", "title": "Installation" },
       { "slug": "project-structure", "title": "Project structure" },
       { "slug": "configuration", "title": "Configuration" },
-      { "slug": "upgrading", "title": "Upgrading from 1.x" },
+      { "slug": "upgrading", "title": "Upgrading" },
       { "slug": "coming-from-laravel", "title": "Coming from Laravel" }
     ]
   },

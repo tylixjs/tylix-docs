@@ -1,13 +1,12 @@
 ```bash
 # Every @tylix package shares one version
-npm install @tylix/cli@^2.5.0 @tylix/core@^2.5.0 @tylix/compiler@^2.5.0 \
-  @tylix/orm@^2.5.0 @tylix/auth@^2.5.0 @tylix/shared@^2.5.0
+npm install @tylix/cli@^3 @tylix/core@^3 @tylix/compiler@^3 \
+  @tylix/orm@^3 @tylix/auth@^3 @tylix/shared@^3
 
-# A Go app: the module follows main
-cd server && go get go.tylix.dev@main
+npx tylix router:compat           # the pages that behave differently now
+npx tylix routes:check --compare  # the old and new matcher must agree
+npx tylix build                   # 2.x page bundles are rebuilt
 
-# A Rust app: the crate follows main
-cd server && cargo update -p tylix
-
-npx tylix doctor   # checks Node, the build and SSR workers
+# Go and Rust apps follow main
+cd server && go get go.tylix.dev@main     # or: cargo update -p tylix
 ```

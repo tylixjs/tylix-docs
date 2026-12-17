@@ -37,6 +37,21 @@ public/               static files, served as-is
 
 Each folder has a README saying what goes there and which command makes it.
 
+## Docs content
+
+```
+content/docs/*.md          pages every framework shares (/docs/pages, /docs/frontends, ...)
+content/docs/nav.json      their sidebar
+content/docs/js/           Tylix JS (Node): index.md is /docs/js, api-routes.md is /docs/js/api-routes
+content/docs/rust/         Tylix Rust, the same way
+content/docs/go/           Tylix Go, the same way
+content/docs/*/nav.json    a framework's name, tagline and sidebar (slugs relative to its folder)
+content/docs/moved.json    old addresses, so old links land on the new page
+```
+
+The header's Frameworks menu links to each framework. `npm test` checks that every page is in a
+nav and that every `/docs/...` link and `#section` across the site exists.
+
 ## Make things
 
 ```sh
