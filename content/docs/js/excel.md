@@ -59,6 +59,26 @@ router.get("/api/orders/export", async (req, res) => {
 - `freeze: false`, `autoFilter: false` and `autoWidth: false` turn the defaults off.
 - Several sheets at once: `toXlsx({ Customers: customers, Orders: { rows, columns } })`.
 
+## Any number of rows
+
+A workbook is built in memory. For a long export, write the rows as they come. Memory then stays the same for a thousand rows or a million:
+
+```js title="app/routes/web.ts"
+import { xlsxStream } from "@tylix/excel";
+
+router.get("/api/orders/export", async (req, res) => {
+  const options = { sheet: "Orders", columns: [{ header: "Total", key: "total", format: "currency" }] };
+  await res.download(xlsxStream(Order.query().each(), options), "orders.xlsx");
+});
+```
+
+- The rows are an array or anything you can loop over, such as [`each()`](/docs/js/database#a-table-row-by-row).
+- `saveXlsx("orders.xlsx", rows, options)` writes a file, and `xlsxResponse(rows, "orders.xlsx", options)` answers a fetch handler.
+- Several sheets: `sheets: [{ name, columns, rows }, ...]` in the options.
+- Column widths come from the first 100 rows. Totals rows and Excel tables need the whole sheet, so they are refused here.
+
+`npx tylix make:export Orders` generates an export that works this way.
+
 ## Cells and styles
 
 ```js
@@ -84,6 +104,23 @@ sheet.conditionalFormat("A2:F100", { formula: '$D2="Overdue"', style: { fill: "#
 sheet.conditionalFormat("E2:E100", { type: "colorScale" });
 ```
 
+## Comments and protection
+
+```js
+sheet.comment("B2", "Checked by Ada", { author: "Ada" });
+
+const budget = workbook.addSheet("Budget", {
+  columns: [
+    { header: "Team", key: "team" },
+    { header: "Amount", key: "amount", format: "currency", locked: false }, // still editable
+  ],
+  rows,
+  protect: { password: "secret", allow: ["sort", "autoFilter"] },
+});
+```
+
+Protection prevents mistakes. The file isn't encrypted, so don't rely on it to keep something secret.
+
 ## Reading
 
 ```js
@@ -99,6 +136,20 @@ sheet.toObjects({ headerRow: 2 });
 
 Numbers in date formats become `Date` objects (`raw: true` keeps serials), errors become `{ error: "#N/A" }`, and formulas give the result Excel last saved.
 
+You can change a workbook you've read and save it again: values, styles, links, comments, filters, protection, merges, sizes and frozen panes are kept. Charts, pivot tables, images, conditional formatting and dropdowns aren't.
+
+### A long file, row by row
+
+```js
+import { readRows } from "@tylix/excel";
+
+for await (const row of readRows("import.xlsx")) await importRow(row);
+```
+
+### Files from users
+
+A small upload can unzip to gigabytes. Reading stops at 100 MB per part, 200 MB in all and 5,000,000 cells, with a message naming the limit. `maxPartBytes`, `maxBytes` and `maxCells` raise them. A URL loads from [public addresses only](/docs/js/pdf#files-and-urls).
+
 ## CSV
 
 ```js
@@ -109,11 +160,11 @@ toCsv(rows, { bom: true });           // RFC 4180, opens correctly in Excel
 ```
 
 > [!IMPORTANT]
-> `toCsv` prefixes cells starting with `=`, `+`, `-` or `@` with `'`, so a spreadsheet can't run a formula a user typed. Keep it on for anything users can edit.
+> `toCsv` prefixes cells starting with `=`, `+`, `-` or `@` with `'`, so a spreadsheet can't run a formula a user typed. Keep it on for anything users can edit. In `.xlsx`, text like that is stored as text; only `{ formula }` makes a formula.
 
 ## Output
 
 `toBuffer()`, `save(path)` (`.xlsx` or `.csv`), `send(res, name)`, `toResponse(name)`, and in the browser `toBlob()` and `download(name)`. A workbook can be a mail attachment's `content`, and `.tyx` pages import the package from `/_tylix/excel/index.js`.
 
 > [!NOTE]
-> Formulas are calculated by Excel when the file is opened. Charts, pivot tables, comments, sheet protection and `.xls` aren't supported, and reading keeps values, not cell styles.
+> Formulas are calculated by Excel when the file is opened. Charts, pivot tables and `.xls` aren't supported.

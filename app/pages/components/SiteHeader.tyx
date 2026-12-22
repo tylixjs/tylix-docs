@@ -14,11 +14,11 @@ computed
   links() {
     return [
       { label: "Playground", href: "/playground" },
+      { label: "Tinker", href: "/tinker" },
       { label: "Auth", href: "/auth" },
       { label: "Permissions", href: "/permissions" },
       { label: "PDF & Excel", href: "/documents" },
-      { label: "Changelog", href: "/changelog" },
-      { label: "Status", href: "/status" }
+      { label: "Changelog", href: "/changelog" }
     ]
   }
 
@@ -93,7 +93,7 @@ template
         <img src="/logo-mark.svg" alt="" class="tx-logo h-[20px] w-auto" />
         <span class="text-[16px] font-semibold tracking-[-0.02em]">Tylix</span>
       </a>
-      <a href="/changelog" class="hidden sm:inline-flex tx-badge hover:border-line-strong transition-colors -ml-2" title="Latest release">v3.0</a>
+      <a href="/changelog" class="hidden sm:inline-flex lg:hidden xl:inline-flex tx-badge hover:border-line-strong transition-colors -ml-2" title="Latest release">v3.2</a>
 
       <nav class="hidden lg:flex items-center gap-1" aria-label="Main">
         <a href="/docs" class="tx-nav-link" class:is-active="{{ docsActive() }}">Docs</a>
@@ -126,12 +126,12 @@ template
       </nav>
 
       <div class="ml-auto flex items-center gap-1.5">
-        <button type="button" onclick="{{ Site.openSearch() }}" class="tx-search-trigger hidden xl:inline-flex w-56" aria-label="Search the docs">
+        <button type="button" onclick="{{ Site.openSearch() }}" class="tx-search-trigger hidden min-[1440px]:inline-flex w-56" aria-label="Search the docs">
           <IconSearch class="w-4 h-4" />
           <span class="flex-1 text-left">Search docs</span>
           <kbd>⌘K</kbd>
         </button>
-        <button type="button" onclick="{{ Site.openSearch() }}" class="tx-icon-btn xl:hidden" aria-label="Search the docs">
+        <button type="button" onclick="{{ Site.openSearch() }}" class="tx-icon-btn min-[1440px]:hidden" aria-label="Search the docs">
           <IconSearch class="w-[18px] h-[18px]" />
         </button>
         <a href="https://github.com/tylixjs" class="tx-icon-btn" aria-label="Tylix on GitHub" target="_blank" rel="noopener noreferrer">

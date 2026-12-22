@@ -11,6 +11,7 @@ computed
           { label: "Introduction", href: "/docs" },
           { label: "Installation", href: "/docs/installation" },
           { label: "Playground", href: "/playground" },
+          { label: "Tinker", href: "/tinker" },
           { label: "The .tyx language", href: "/docs/pages" },
           { label: "CLI reference", href: "/docs/cli" }
         ]
@@ -27,10 +28,10 @@ computed
       {
         title: "Framework",
         links: [
-          { label: "What's new in 3.0", href: "/whats-new" },
+          { label: "What's new", href: "/whats-new" },
           { label: "Changelog", href: "/changelog" },
           { label: "Status", href: "/status" },
-          { label: "Upgrading to 3.0", href: "/docs/upgrading" },
+          { label: "Upgrading", href: "/docs/upgrading" },
           { label: "VS Code extension", href: "/docs/editor-and-devtools" }
         ]
       },

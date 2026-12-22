@@ -65,6 +65,6 @@ Node is the default backend, so there's nothing else to pick. The installer asks
 - **Data & auth:** the [ORM](/docs/js/database) for six databases, [authentication](/docs/js/authentication), and [roles & permissions](/docs/js/permissions).
 - **Background work:** [queues and schedules](/docs/js/background-jobs) and [realtime channels](/docs/js/channels).
 - **Documents:** [PDF](/docs/js/pdf) and [Excel & CSV](/docs/js/excel).
-- **Operations:** [logging & observability](/docs/js/logging), [tinker](/docs/js/tinker), [plugins](/docs/js/plugins) and [deployment](/docs/js/deployment).
+- **Operations:** [logging & observability](/docs/js/logging), [Tinker](/docs/tinker), [plugins](/docs/js/plugins) and [deployment](/docs/js/deployment).
 
 For what every backend shares, see [the .tyx language](/docs/pages), [React, Vue, Svelte & Angular](/docs/frontends), [Migrations](/docs/migrations) and the [CLI](/docs/cli).

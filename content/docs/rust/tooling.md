@@ -39,4 +39,11 @@ tylix> db.all("SELECT id, email FROM users LIMIT 5")
 tylix> seed()            // runs your Rust seeders (tylix db:seed)
 ```
 
-There are no JavaScript models to load, so read tables with `db.all(sql)` and call your API with `request()`. See [Tinker](/docs/js/tinker).
+Models are made from your tables, so there are no files to write: `posts` gives you `Post`.
+
+```js
+tylix> show(Post.with("user").latest().limit(3))
+tylix> User.where("email", "ann@example.com").first()
+```
+
+They read and write the database directly, without your server's validation or hooks. Use `request()` when those matter. `npx tylix tinker --build` builds the server before the prompt opens. See [Tinker](/docs/tinker).

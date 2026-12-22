@@ -31,8 +31,8 @@ template
       <div class="relative tx-container pt-16 sm:pt-24 pb-20 sm:pb-24 grid lg:grid-cols-12 gap-14 lg:gap-10 items-center">
         <div class="lg:col-span-5">
           <a href="/whats-new" class="inline-flex items-center gap-2 h-8 pl-1.5 pr-3 rounded-full border border-line bg-canvas text-[13px] text-soft hover:border-line-strong transition-colors">
-            <span class="tx-badge h-5 border-0 bg-brand-soft text-brand dark:text-link">2.5</span>
-            A Go backend &amp; every frontend on it
+            <span class="tx-badge h-5 border-0 bg-brand-soft text-brand dark:text-link">3.2</span>
+            Passkeys, faster pages &amp; a safer Tinker
             <IconArrowRight class="w-3.5 h-3.5 text-faint" />
           </a>
 
@@ -95,6 +95,9 @@ template
         <FeatureCell title="Roles & permissions" text="Wildcards, inheritance, denies that always win, teams and expiring grants, in the server and the page." href="/permissions"><IconUserGroup class="w-[18px] h-[18px]" /></FeatureCell>
         <FeatureCell title="Mail, PDF & Excel" text="Seven mail transports, PDF documents with tables, charts and QR codes, and Excel files, in any JS runtime." href="/documents"><IconMail class="w-[18px] h-[18px]" /></FeatureCell>
         <FeatureCell title="Observability" text="Log channels, request ids, slow-query warnings, Prometheus metrics and health checks." href="/docs/js/logging"><IconGauge class="w-[18px] h-[18px]" /></FeatureCell>
+        <FeatureCell title="Secure by default" text="A policy that blocks inline scripts, HTML from users made safe, and the same headers and limits on every backend." href="/docs/security"><IconShieldCheck class="w-[18px] h-[18px]" /></FeatureCell>
+        <FeatureCell title="Calm under load" text="Pages rendered once and kept, or at build time. Too many requests get a quick answer, not a slow one." href="/docs/performance"><IconBolt class="w-[18px] h-[18px]" /></FeatureCell>
+        <FeatureCell title="Tinker" text="A prompt with your models, routes and jobs loaded. Call your API as any user. Read-only on production." href="/tinker"><IconTerminal class="w-[18px] h-[18px]" /></FeatureCell>
         <FeatureCell title="Installable apps" text="Any app becomes an offline-ready PWA with an install and update prompt, for every frontend." href="/docs/pwa"><IconDeviceMobile class="w-[18px] h-[18px]" /></FeatureCell>
         <FeatureCell title="Deploy anywhere" text="Docker, Fly, Render, Railway and PM2, or a static export to Netlify, Vercel and Pages." href="/docs/js/deployment"><IconRocket class="w-[18px] h-[18px]" /></FeatureCell>
       </div>

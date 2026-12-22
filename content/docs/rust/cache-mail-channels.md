@@ -18,6 +18,8 @@ let total: u64 = cache
     .await?;
 ```
 
+When a value runs out, one process computes the next, across all servers. `remember_stale("posts:count", 60, 300, compute)` also answers the old value for up to 300 seconds more while that happens, so no request waits.
+
 The cache lives in the app's store (`STORE_DRIVER`: `database`, `redis` or `memory`) with the same keys as Node, so a value cached by a Node process is read by the Rust one and the other way round.
 
 ## Mail

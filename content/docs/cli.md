@@ -16,7 +16,7 @@ New apps from `create-tylix` already have the CLI. Run it with `npx tylix`, or t
 | `npx tylix check` | Parse and typecheck every `.tyx` file; `go vet` or `cargo check` on `server/` with a Go or Rust backend |
 | `npx tylix export [--out dir]` | Static site: every page and its assets in `dist/static` |
 | `npx tylix doctor` | Check the project, settings (and where each comes from), database and frontend. With SSR on Rust or Go: Node, the manifest, a render worker and the binary's build |
-| `npx tylix tinker [--eval "..."]` | A REPL with your models, services and routes |
+| `npx tylix tinker [--eval "..."] [--file script.js]` | A prompt with your models, services and routes. `--read-only`, `--safe` and `--production` keep your data safe. See [Tinker](/docs/tinker) |
 
 ## Maintenance mode
 
@@ -84,6 +84,7 @@ Fields take modifiers after their type: `slug:string:unique`, `status:string:ind
 | `npx tylix router:compat [--json]` | What changes, page by page, when the app moves to the Tylix router. See [moving to the Tylix router](#moving-to-the-tylix-router) |
 | `npx tylix upgrade [--write]` | Move a React, Vue, Svelte or Angular app's route list to folder pages |
 | `npx tylix plugins` | The plugins loaded and what each adds |
+| `npx tylix icons <word>` | Find [icons](/docs/icons#from-the-terminal) by name or meaning. `--sprite Bell,Trash` writes them to `public/icons.svg` |
 | `npx tylix deploy:init <adapter> [--force]` | Deployment files. See [Deployment](/docs/js/deployment) |
 
 Commands that plugins add run as `tylix <command>`.
@@ -170,6 +171,8 @@ npx tylix check --no-typecheck     # parse only
 It also reports page route problems ([tylix routes](#tylix-routes)): a route ID used twice is an error, a page that can never be shown is a warning. Route IDs written in `.tyx` files (`href()`, `navigateTo()`, `router.navigate()`) must name a page, with its params and allowed search values ([linking by route ID](/docs/routing#linking-by-route-id)).
 
 In a React, Vue, Svelte or Angular app on the Tylix router, it checks the route IDs written in `app/views`: one no page has, a page's params left out, or a search value its rules don't allow is an error ([typed routes](/docs/frontends#typed-routes)).
+
+`{{@html value}}` without `sanitizeHtml()` or `trusted()` is a warning, which doesn't fail the check. See [HTML in a page](/docs/security#html-in-a-page).
 
 With [translations](/docs/translations), it also reports `t("...")` keys missing from the default locale, and warns about messages a locale lacks.
 

@@ -1,0 +1,205 @@
+page TinkerPage
+
+import CopyCommand from "./components/CopyCommand"
+import SnippetWindow from "./components/SnippetWindow"
+import { IconArrowRight, IconTerminal, IconDatabase, IconUser, IconQueue, IconLayers, IconRefresh, IconDownload, IconLockClosed, IconShieldCheck, IconDocumentText, IconCheck, IconServer, IconSearch } from "tylix-icons"
+
+title "Tylix Tinker · A prompt inside your app"
+
+state
+  tabs: [
+    { key: "tinker-session", label: "Explore" },
+    { key: "tinker-safe", label: "Production" },
+    { key: "tinker-script", label: "fix-orders.js" },
+    { key: "tinker-shell", label: "Shell & CI" }
+  ]
+  modes: [
+    { cmd: "npx tylix tinker", where: "Your machine", can: "Reads and writes" },
+    { cmd: "npx tylix tinker --safe", where: "Anywhere", can: "Asks before deletes and bulk updates" },
+    { cmd: "npx tylix tinker --read-only", where: "Anywhere", can: "Reads only" },
+    { cmd: "npx tylix tinker --production", where: "Production", can: "Reads only" },
+    { cmd: "npx tylix tinker --production --write", where: "Production", can: "Writes, and asks before deletes" }
+  ]
+  helpers: [
+    { name: "show(Post)", text: "Rows as a table" },
+    { name: "describe(\"posts\")", text: "A table's columns and keys" },
+    { name: "relations(Post)", text: "How a model connects to others" },
+    { name: "routes()", text: "Routes, and who may call them" },
+    { name: "request(\"GET\", url, { as: 1 })", text: "Your API, as any user" },
+    { name: "jobs()  failedJobs()", text: "What the queue is doing" },
+    { name: "schedule()", text: "When each task runs next" },
+    { name: "cache.get(\"stats\")", text: "What is cached" },
+    { name: "transaction(async () => { })", text: "All of it, or none" },
+    { name: "exportRows(Post, \"posts.xlsx\")", text: "A table of any size, to a file" },
+    { name: "diagnostics()", text: "Checks what the app needs" },
+    { name: "help(\"request\")", text: "How to use one of them" }
+  ]
+  backends: [
+    { name: "Node", logo: "/logos/nodejs.svg", mono: false, text: "Your models, services and routes, loaded by name. reload() reads them again after an edit." },
+    { name: "Rust", logo: "/logos/rust.svg", mono: true, text: "Models come from your tables. request() goes through your compiled server." },
+    { name: "Go", logo: "/logos/go.svg", mono: false, text: "Models come from your tables. request() goes through your compiled server." }
+  ]
+
+action
+  logoClass(mono) {
+    if mono {
+      return "doc-stack-logo is-mono"
+    }
+    return "doc-stack-logo"
+  }
+
+template
+  <div>
+    <section class="relative overflow-hidden border-b border-line">
+      <div class="tx-dots absolute inset-0 -z-0 opacity-70" aria-hidden="true"></div>
+      <div class="relative tx-container pt-16 sm:pt-24 pb-20 grid lg:grid-cols-12 gap-14 lg:gap-10 items-center">
+        <div class="lg:col-span-5">
+          <p class="inline-flex items-center gap-2 font-mono text-[13px] text-muted"><IconTerminal class="w-4 h-4 text-brand dark:text-link" /> tylix tinker <span class="tx-badge h-5 border-0 bg-brand-soft text-brand dark:text-link">New in 3.2</span></p>
+          <h1 class="tx-display mt-6 text-ink">Talk to your app.</h1>
+          <p class="tx-lead mt-6 max-w-[34rem]">
+            Tinker is a prompt with your models, services, routes and jobs already loaded. Look something up, call your API as any user, fix a row. It is safe to open on production.
+          </p>
+          <div class="mt-9 flex flex-wrap items-center gap-3">
+            <a href="/docs/tinker" class="tx-btn tx-btn-primary">Read the docs <IconArrowRight class="w-4 h-4" /></a>
+            <a href="#production" class="tx-btn tx-btn-outline">Safe on production</a>
+          </div>
+          <div class="mt-6">
+            <CopyCommand command="npx tylix tinker" />
+          </div>
+        </div>
+        <div class="lg:col-span-7 min-w-0">
+          <SnippetWindow tabs="{{ tabs }}" />
+        </div>
+      </div>
+    </section>
+
+    <section class="tx-container py-24 sm:py-28">
+      <div class="max-w-2xl">
+        <p class="tx-eyebrow">What it does</p>
+        <h2 class="tx-h2 mt-4 text-ink">The answer, without a script or an admin page.</h2>
+        <p class="tx-lead mt-5">It comes with every Tylix app. There is nothing to install, and no server has to run.</p>
+      </div>
+
+      <div class="mt-14 grid sm:grid-cols-2 lg:grid-cols-3 border-l border-t border-line rounded-sm">
+        <div class="p-7 border-r border-b border-line">
+          <span class="w-9 h-9 rounded-lg border border-line bg-canvas flex items-center justify-center text-brand dark:text-link mb-5"><IconDatabase class="w-[18px] h-[18px]" /></span>
+          <h3 class="text-[15px] font-semibold tracking-[-0.01em] text-ink">Your data, as you wrote it</h3>
+          <p class="mt-2 text-sm leading-relaxed text-muted">Post.where(...) works as in your code, relations included. No await, no imports. show() prints rows as a table.</p>
+        </div>
+        <div class="p-7 border-r border-b border-line">
+          <span class="w-9 h-9 rounded-lg border border-line bg-canvas flex items-center justify-center text-brand dark:text-link mb-5"><IconUser class="w-[18px] h-[18px]" /></span>
+          <h3 class="text-[15px] font-semibold tracking-[-0.01em] text-ink">Your API, as any user</h3>
+          <p class="mt-2 text-sm leading-relaxed text-muted">request() runs the same login check, validation and permissions as a browser's call, so you see what that user sees.</p>
+        </div>
+        <div class="p-7 border-r border-b border-line">
+          <span class="w-9 h-9 rounded-lg border border-line bg-canvas flex items-center justify-center text-brand dark:text-link mb-5"><IconQueue class="w-[18px] h-[18px]" /></span>
+          <h3 class="text-[15px] font-semibold tracking-[-0.01em] text-ink">Jobs and schedules</h3>
+          <p class="mt-2 text-sm leading-relaxed text-muted">Read why a job failed, put it back on the queue, and see when each scheduled task runs next.</p>
+        </div>
+        <div class="p-7 border-r border-b border-line">
+          <span class="w-9 h-9 rounded-lg border border-line bg-canvas flex items-center justify-center text-brand dark:text-link mb-5"><IconRefresh class="w-[18px] h-[18px]" /></span>
+          <h3 class="text-[15px] font-semibold tracking-[-0.01em] text-ink">Edit, reload, try again</h3>
+          <p class="mt-2 text-sm leading-relaxed text-muted">reload() reads models, services and routes again. A file with a mistake is reported with its line, and the session goes on.</p>
+        </div>
+        <div class="p-7 border-r border-b border-line">
+          <span class="w-9 h-9 rounded-lg border border-line bg-canvas flex items-center justify-center text-brand dark:text-link mb-5"><IconDownload class="w-[18px] h-[18px]" /></span>
+          <h3 class="text-[15px] font-semibold tracking-[-0.01em] text-ink">Rows to a file</h3>
+          <p class="mt-2 text-sm leading-relaxed text-muted">exportRows() writes a query of any size to CSV, JSON or Excel, for the colleague who asked.</p>
+        </div>
+        <div class="p-7 border-r border-b border-line">
+          <span class="w-9 h-9 rounded-lg border border-line bg-canvas flex items-center justify-center text-brand dark:text-link mb-5"><IconDocumentText class="w-[18px] h-[18px]" /></span>
+          <h3 class="text-[15px] font-semibold tracking-[-0.01em] text-ink">Scripts you can review</h3>
+          <p class="mt-2 text-sm leading-relaxed text-muted">--file runs a script with everything Tinker knows, under the same safety rules. --eval gives a shell script one answer.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="production" class="border-y border-line bg-raised scroll-mt-20">
+      <div class="tx-container py-24 sm:py-28 grid lg:grid-cols-12 gap-14 lg:gap-10 items-start">
+        <div class="lg:col-span-5">
+          <p class="tx-eyebrow inline-flex items-center gap-2"><IconShieldCheck class="w-4 h-4" /> On production</p>
+          <h2 class="tx-h2 mt-4 text-ink">Look around without changing anything.</h2>
+          <p class="tx-lead mt-5">On a production server Tinker opens only when you say so, and then it can only read. On SQL databases, the database itself refuses the writes.</p>
+          <ul class="mt-7 space-y-2.5 text-[15px] text-soft">
+            <li class="flex gap-2.5"><IconCheck class="w-4 h-4 mt-1 text-mint shrink-0" /> <span>You type the app's name first, so you know where you are</span></li>
+            <li class="flex gap-2.5"><IconCheck class="w-4 h-4 mt-1 text-mint shrink-0" /> <span>With --write, it counts the rows and asks before a delete</span></li>
+            <li class="flex gap-2.5"><IconCheck class="w-4 h-4 mt-1 text-mint shrink-0" /> <span>Requests made as a user are written to the app's log</span></li>
+            <li class="flex gap-2.5"><IconCheck class="w-4 h-4 mt-1 text-mint shrink-0" /> <span>Passwords and keys are masked, and never saved in the history</span></li>
+          </ul>
+        </div>
+        <div class="lg:col-span-7 min-w-0 overflow-x-auto border border-line rounded-xl bg-canvas">
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="border-b border-line bg-raised text-left">
+                <th class="py-3 px-4 font-medium text-soft">Command</th>
+                <th class="py-3 px-4 font-medium text-soft">Where</th>
+                <th class="py-3 px-4 font-medium text-ink">What it can do</th>
+              </tr>
+            </thead>
+            <tbody>
+{{#each m in modes}}
+              <tr class="border-b border-line last:border-0">
+                <td class="py-3 px-4 font-mono text-[13px] text-ink whitespace-nowrap">{{ m.cmd }}</td>
+                <td class="py-3 px-4 text-muted whitespace-nowrap">{{ m.where }}</td>
+                <td class="py-3 px-4 text-ink">{{ m.can }}</td>
+              </tr>
+{{/each}}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="tx-container py-24 sm:py-28 grid lg:grid-cols-2 gap-14 items-start">
+      <div>
+        <p class="tx-eyebrow inline-flex items-center gap-2"><IconSearch class="w-4 h-4" /> Helpers</p>
+        <h2 class="tx-h2 mt-4 text-ink">A short word for what you'd look up.</h2>
+        <p class="tx-lead mt-5 max-w-xl">Type help() for the whole list, or help(Post) for one of your models. Tab completes their names.</p>
+        <div class="mt-8">
+          <a href="/docs/tinker" class="tx-btn tx-btn-ink tx-btn-sm">Every helper <IconArrowRight class="w-4 h-4" /></a>
+        </div>
+      </div>
+      <div class="tx-window min-w-0">
+        <div class="flex items-center gap-2 h-11 px-4 border-b border-line text-xs font-mono text-muted">
+          <IconTerminal class="w-3.5 h-3.5" /> tylix&gt;
+        </div>
+        <div class="p-5 sm:p-6 font-mono text-[13px] leading-[1.9] overflow-x-auto">
+{{#each h in helpers}}
+          <p class="flex gap-4 whitespace-nowrap"><span class="text-ink w-60 shrink-0">{{ h.name }}</span><span class="text-muted">{{ h.text }}</span></p>
+{{/each}}
+        </div>
+      </div>
+    </section>
+
+    <section class="border-t border-line bg-raised">
+      <div class="tx-container py-24 sm:py-28">
+        <div class="max-w-2xl">
+          <p class="tx-eyebrow inline-flex items-center gap-2"><IconServer class="w-4 h-4" /> Every backend</p>
+          <h2 class="tx-h2 mt-4 text-ink">The same prompt for Node, Rust and Go.</h2>
+        </div>
+        <div class="mt-12 grid md:grid-cols-3 gap-4">
+{{#each b in backends}}
+          <div class="tx-panel p-7">
+            <p class="flex items-center gap-2.5 font-semibold text-ink"><img src="{{ b.logo }}" alt="" class="{{ logoClass(b.mono) }}" />{{ b.name }}</p>
+            <p class="mt-3 text-sm leading-relaxed text-muted">{{ b.text }}</p>
+          </div>
+{{/each}}
+        </div>
+      </div>
+    </section>
+
+    <section class="border-t border-line">
+      <div class="tx-container py-20 sm:py-24 grid sm:grid-cols-2 gap-4">
+        <a href="/docs/js/database" class="tx-panel p-7 hover:border-line-strong transition-colors">
+          <IconLayers class="w-5 h-5 text-brand dark:text-link" />
+          <h3 class="mt-4 font-semibold text-ink">The ORM behind it</h3>
+          <p class="mt-2 text-sm leading-relaxed text-muted">Queries, relations, observers and transactions, on six databases.</p>
+        </a>
+        <a href="/docs/security" class="tx-panel p-7 hover:border-line-strong transition-colors">
+          <IconLockClosed class="w-5 h-5 text-brand dark:text-link" />
+          <h3 class="mt-4 font-semibold text-ink">Also new in 3.2: a stricter default</h3>
+          <p class="mt-2 text-sm leading-relaxed text-muted">A policy that blocks inline scripts, HTML from users made safe, and a server that can start read-only.</p>
+        </a>
+      </div>
+    </section>
+  </div>

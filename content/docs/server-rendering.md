@@ -123,6 +123,15 @@ The plain page is sent when:
 
 A server-rendered page is sent with `Cache-Control: private, no-cache`, because it can hold the visitor's own data. A shared cache or CDN won't keep it.
 
+## Rendering less often
+
+Two ways to answer a page without rendering it for each visitor:
+
+- **Kept on the server.** A route rule `cache: { server: "30s", stale: "5m" }` renders a page once and answers everybody who isn't signed in from the app's store.
+- **Prerendered.** Pages that load nothing and are the same for everybody are rendered by `npx tylix build`. `meta` / `prerender false` turns that off for a page.
+
+In production, both send an `ETag`, so a browser that has the page gets a `304`. [Performance & scaling](/docs/performance#pages-rendered-once) has the rules and the numbers.
+
 Each render runs in its own isolated context, so nothing from one visitor's render reaches another's. A render can make at most 32 API calls.
 
 ## On Rust and Go

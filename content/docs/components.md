@@ -84,7 +84,7 @@ A component far down the page (a chart, a comments section, a map) doesn't need 
 
 ```tyx
 <h1>{{ post.title }}</h1>
-<article>{{@html post.body }}</article>
+<article>{{@html sanitizeHtml(post.body)}}</article>
 <Comments lazy postId="{{ post.id }}" />
 ```
 

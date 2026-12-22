@@ -39,7 +39,6 @@
       "title": "Operations",
       "items": [
         { "slug": "logging", "title": "Logging & observability" },
-        { "slug": "tinker", "title": "Tinker" },
         { "slug": "plugins", "title": "Plugins" },
         { "slug": "deployment", "title": "Deployment" }
       ]

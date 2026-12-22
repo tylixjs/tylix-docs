@@ -29,7 +29,21 @@ GET    /api/me
 GET    /api/auth/providers
 GET    /api/auth/oauth/:provider
 GET    /api/auth/oauth/:provider/callback
+POST   /api/auth/oauth/:provider/callback     Apple answers with a POST
+GET    /api/auth/activity
+POST   /api/auth/magic-link                   { email, returnTo? }
+GET    /api/auth/magic-link                   the page the mail links to
+POST   /api/auth/magic-link/confirm
+GET    /api/auth/passkeys
+POST   /api/auth/passkeys/options
+POST   /api/auth/passkeys
+DELETE /api/auth/passkeys/:id
+POST   /api/auth/passkey/options
+POST   /api/auth/passkey/login
 ```
+
+> [!NOTE]
+> Passkeys, sign-in links, OpenID Connect, Apple and recent activity are new in 3.2 and need two new tables. In an app that already has authentication, run `npx tylix make:auth` and `npx tylix migrate`. `make:auth` writes the controller again, so commit first and put your own changes back.
 
 ## Sessions
 
@@ -58,6 +72,73 @@ GITHUB_CLIENT_SECRET=
 
 The "Continue with Google / GitHub" buttons appear only for providers that are configured. Every flow uses PKCE and encrypted state cookies. An email counts as verified only when the provider vouches for it.
 
+### OpenID Connect
+
+Okta, Auth0, Keycloak, Entra ID and any other provider that speaks OpenID Connect:
+
+```dotenv title=".env"
+# callback: <APP_URL>/api/auth/oauth/oidc/callback
+OIDC_ISSUER=https://acme.okta.com
+OIDC_CLIENT_ID=
+OIDC_CLIENT_SECRET=
+OIDC_NAME=Acme            # the button says "Continue with Acme"
+```
+
+Tylix reads the provider's addresses from its discovery document, and checks the signature, issuer, audience and expiry of what it answers. Set `OIDC_TRUST_EMAIL=true` only for a provider that doesn't say whether an address is verified, and where people can't choose their own.
+
+### Apple
+
+```dotenv title=".env"
+# callback: <APP_URL>/api/auth/oauth/apple/callback
+APPLE_CLIENT_ID=          # the Services ID
+APPLE_TEAM_ID=
+APPLE_KEY_ID=
+APPLE_PRIVATE_KEY=        # the text of the .p8 file
+```
+
+Apple needs an `https` address, so it can't be tried on `localhost`.
+
+## Passkeys
+
+People sign in with a fingerprint, their face or a device PIN. There is no password to guess or steal, and a passkey only works on your site.
+
+The routes and the browser client are ready; the starter's pages don't have the buttons yet. Add one for a signed-in user, and one on the login page:
+
+```ts
+import { createAuthClient, passkeysSupported } from "@tylix/auth/client";
+
+const auth = createAuthClient();
+
+if (passkeysSupported()) {
+  await auth.addPasskey("My laptop");          // signed in: adds one
+  const user = await auth.signInWithPasskey(); // on the login page
+}
+
+await auth.passkeys();        // the user's passkeys, for a settings page
+await auth.removePasskey(id);
+```
+
+`addPasskey()` and `signInWithPasskey()` reject with the browser's `NotAllowedError` when the person closes its dialog.
+
+> [!WARNING]
+> A passkey belongs to the host name in `APP_URL`. If that changes, every passkey stops working. To share them between `app.example.com` and `www.example.com`, set `PASSKEY_RP_ID=example.com` before anyone adds one.
+
+## Sign-in links
+
+```ts
+await auth.sendSignInLink("ada@example.com", { returnTo: "/dashboard" });
+```
+
+This mails a link that works once, for 15 minutes. It opens a page with a button, because mail programs open links to check them. The first use also verifies the address. The answer is the same whether or not the address has an account.
+
+## Recent activity
+
+Sign-ins (failed ones too), password changes, passkeys and ended sessions are kept for 180 days, with the IP address and browser. `auth.activity()` lists the signed-in user's own, for a "Recent activity" page.
+
+Tylix also mails the owner about a sign-in from a browser the account hasn't used, a changed password and a new passkey. The text is in `resources/mail/security-notice.html`.
+
+For alerts of your own, use `onEvent` in the controller's `createActivity()`.
+
 ## Protecting things
 
 On the server, put routes in `protectedRoutes` or wrap them with `auth()` (see [API routes](/docs/js/api-routes)). `req.user.userId` is the signed-in user.
@@ -83,7 +164,8 @@ onMount
 - scrypt with OWASP parameters, automatic rehash upgrades and Unicode normalization.
 - Constant-time work for unknown accounts, so timing doesn't reveal who has one.
 - Limits per account and IP, per account and per IP, shared by every worker. They can't be used to lock someone else out.
-- An optional Have I Been Pwned check: `auth.checkBreachedPasswords: true` in `tylix.config`.
+- Passwords from known data breaches are refused in new apps, with Have I Been Pwned: `auth.checkBreachedPasswords` in `tylix.config`. If the service can't be reached, the password is accepted.
+- A password reset ends every session and removes the account's passkeys, since someone who got in may have added one.
 
 ## Two-factor
 

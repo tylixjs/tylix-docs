@@ -1,7 +1,30 @@
 ---
 title: Upgrading
-description: Moving an app to Tylix 3.0 from 2.x, or to 2.x from 1.x. A few commands, and nothing you have to rewrite.
+description: Moving an app to the newest Tylix 3, to 3.0 from 2.x, or to 2.x from 1.x. A few commands, and nothing you have to rewrite.
 ---
+
+## From 3.1 to 3.2
+
+```bash
+npm install @tylix/cli@^3.2 @tylix/core@^3.2 @tylix/compiler@^3.2 @tylix/orm@^3.2 @tylix/auth@^3.2 @tylix/shared@^3.2
+npx tylix make:auth && npx tylix migrate   # in an app with authentication
+npx tylix build
+```
+
+Upgrade every other `@tylix/*` package you use too. `make:auth` writes the auth controller again: commit first, and put your own changes back. It adds the tables for [passkeys, sign-in links and activity](/docs/js/authentication#passkeys). Without them signing in works as before.
+
+What may need a change:
+
+- **Inline scripts.** With `CSP_MODE=enforce`, an inline `<script>` in a page's or component's template is now blocked. Move it to `app/head.html` or a file. With `report-only`, the production default, the browser console names each one. To keep the old policy for now, set `CSP_STRICT=report`. See [Security](/docs/security#content-security-policy).
+- **Images shown on other sites.** Other sites and your own subdomains can no longer load your images and scripts. Allow them with `CROSS_ORIGIN_RESOURCE_POLICY=same-site` or `cross-origin`.
+- **Scripts that run Tinker on production.** `npx tylix tinker --eval` needs `--production` there, and `--write --yes` as well to delete. See [Tinker](/docs/tinker#on-production).
+- **`{{@html}}` warnings.** `npx tylix check` warns where the value is in neither `sanitizeHtml()` nor `trusted()`. Nothing fails.
+- **PDFs and workbooks with images from your internal network.** Only public addresses load, unless you set `remote: { allowPrivate: true }`. `<img>` in a PDF's `html` no longer reads files unless you set `htmlFiles: true`.
+- **Requests that take longer than 10 seconds when a Go or Rust server stops.** Go waited 30 seconds before, and Rust had no limit. Set `SHUTDOWN_TIMEOUT_MS`.
+- **Rate limits in route rules** now count across workers and servers together, so `WORKERS=4` no longer allows four times the limit.
+- **Prefetching.** With client navigation, links on screen are fetched before the click. `navigation: { mode: "client", prefetch: "hover" }` goes back to hovering only.
+
+In a Rust app, run `cargo update` in `server/` and deploy again, even if you change nothing else: it fixes a request body that could stop the server. In a Go app, run `go get go.tylix.dev@main`.
 
 ## From 2.x to 3.0
 

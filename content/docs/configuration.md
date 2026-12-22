@@ -36,6 +36,10 @@ export default defineConfig({
     },
   },
   queue: { tries: 3, backoff: "exponential" },
+  server: {
+    csp: { mode: "enforce" }, // see Security
+  },
+  build: { budgetKb: 200 }, // warn about pages with more JavaScript than this
   navigation: "client",     // .tyx pages: links swap the page without a reload
   ssr: true,                // .tyx pages: send them rendered (see Server rendering)
   i18n: { default: "en", locales: ["en", "fr"] }, // app/lang (see Translations)
@@ -56,6 +60,8 @@ export default defineConfig({
 | `AUTO_PORT` | `false` | Move to the next free port when `PORT` is taken |
 | `TRUST_PROXY` | `false` | Only behind a reverse proxy you control |
 | `MAX_BODY_BYTES` | `4194304` | Largest request body (bigger requests get a 413) |
+| `MAX_HEADER_BYTES` | `16384` | Largest request line and headers together (then a 431) |
+| `KEEP_ALIVE_TIMEOUT_MS` | `65000` | Close a connection idle this long. Keep it above your proxy's |
 
 ### Database
 
@@ -65,6 +71,9 @@ export default defineConfig({
 | `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_NAME` | Where the database is |
 | `DATABASE_USER`, `DATABASE_PASSWORD` | Credentials |
 | `DATABASE_URL`, `DATABASE_SSL=true` | Connect PostgreSQL or CockroachDB to a hosted cluster |
+| `DATABASE_POOL_MAX` | The most connections each process opens |
+| `TYLIX_DB_READ_ONLY=1` | Start the server with a connection that [refuses writes](/docs/security#a-database-that-cant-be-changed) |
+| `TINKER_DATABASE_URL` | The database [Tinker](/docs/tinker) opens instead |
 
 ### Security
 
@@ -73,6 +82,23 @@ export default defineConfig({
 | `AUTH_SECRET` | 32+ random characters. `openssl rand -base64 48` |
 | `TRUSTED_ORIGINS` | Extra origins allowed to send browser writes, comma separated |
 | `CSP_MODE` | `off`, `report-only` or `enforce`. Empty: off in development, report-only in production |
+| `CSP_STRICT` | `report` only reports the policy that blocks inline scripts, `off` doesn't send it |
+| `CSP_POLICY` | A policy of your own, sent as it is |
+| `CSP_TRUSTED_TYPES` | `true`: the browser refuses plain strings as markup |
+| `CROSS_ORIGIN_RESOURCE_POLICY` | `same-origin` (the default), `same-site`, `cross-origin` or `off`: which sites may load your images and scripts |
+| `HSTS_INCLUDE_SUBDOMAINS`, `HSTS_PRELOAD` | `true`: HTTPS only on every subdomain, and in browsers' built-in list |
+
+[Security](/docs/security) explains each of them.
+
+### Signing in
+
+| Variable | |
+| --- | --- |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | GitHub |
+| `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `OIDC_NAME`, `OIDC_TRUST_EMAIL` | [Any OpenID Connect provider](/docs/js/authentication#openid-connect) |
+| `APPLE_CLIENT_ID`, `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` | [Apple](/docs/js/authentication#apple) |
+| `PASSKEY_RP_ID` | The host name [passkeys](/docs/js/authentication#passkeys) belong to. Default: the one in `APP_URL` |
 
 ### Scaling and observability
 
@@ -84,6 +110,13 @@ export default defineConfig({
 | `LOG_LEVEL`, `LOG_FORMAT` | `info`, auto | `json` in production, `pretty` in development |
 | `SLOW_REQUEST_MS` / `SLOW_QUERY_MS` | `1000` / `200` | Log a warning above these. `0` turns it off |
 | `METRICS`, `METRICS_TOKEN` | `false` | Prometheus at `/metrics` |
+| `MAX_IN_FLIGHT` | `0` (no limit) | Requests answered at once, per process. Over it: 503 |
+| `SHED_LOOP_DELAY_MS` | `1000` in production | Node: refuse requests while the event loop is this far behind. `0` turns it off |
+| `SHUTDOWN_DELAY_MS` | `0` | Keep accepting requests this long after SIGTERM |
+| `SHUTDOWN_TIMEOUT_MS` | `10000` | The most to wait for open requests when stopping |
+| `CHANNELS_MAX_PAYLOAD` | `65536` | Largest message a browser may send on a [channel](/docs/js/channels) |
+
+What these do is in [Performance & scaling](/docs/performance).
 
 ### Server rendering
 

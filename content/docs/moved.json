@@ -13,7 +13,7 @@
     "logging": "js/logging",
     "pdf": "js/pdf",
     "excel": "js/excel",
-    "tinker": "js/tinker",
+    "js/tinker": "tinker",
     "plugins": "js/plugins",
     "deployment": "js/deployment"
   },

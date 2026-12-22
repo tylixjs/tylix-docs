@@ -218,7 +218,7 @@ export default defineConfig({
 });
 ```
 
-A click on a link to another page fetches it and swaps it in. The current page stays on screen until the new page's `needs` and `prefetch` data is ready. Then the old page goes, and its `onDestroy` runs. A layout both pages use stays mounted, keeping its state, and so do your capabilities. The title, the address bar, back and forward, and the scroll position behave as on a normal load. Hovering a link fetches the page early.
+A click on a link to another page fetches it and swaps it in. The current page stays on screen until the new page's `needs` and `prefetch` data is ready. Then the old page goes, and its `onDestroy` runs. A layout both pages use stays mounted, keeping its state, and so do your capabilities. The title, the address bar, back and forward, and the scroll position behave as on a normal load. Links on the page are fetched early, [before the click](#prefetching).
 
 A link still loads normally when:
 
@@ -229,6 +229,18 @@ A link still loads normally when:
 - you deployed since the page loaded: the next page uses other shared files
 
 To navigate from code, call `navigateTo("/posts/42")`, or give it a [route ID](#linking-by-route-id). Pass `{ replace: true }` to replace the current history entry. Without client navigation, it loads the page.
+
+### Prefetching
+
+A link that stays on screen for 200 ms is fetched ahead, so the click opens without waiting for the network. Two are fetched at a time and ten per page at most, and nothing is fetched for visitors with Save-Data on or a 2G connection. Hovering or touching a link fetches it too.
+
+To prefetch on hover only, as before 3.2:
+
+```ts title="tylix.config.ts"
+export default defineConfig({
+  navigation: { mode: "client", prefetch: "hover" },
+});
+```
 
 ### Animating page changes
 
@@ -376,7 +388,8 @@ export default defineConfig({
 
 - `path` is a pattern or a list of them: `/x` exactly, `/x/:id`, `/x/*` for one segment below `/x`, and `/x/**` for `/x` and everything below it. `*` and `**` go last. `methods` limits a rule to some methods.
 - `cache` is the `Cache-Control` header for successful `GET` and `HEAD` answers (`2xx` and `304`).
-- `rateLimit` counts requests per client: `"20/m"`, `"5/10s"` or `{ max, window }`. Over the limit, the answer is `429` with a `Retry-After` header.
+- `cache: { server: "30s", stale: "5m" }` keeps a [server-rendered page on the server](/docs/performance#pages-rendered-once): rendered once, answered for 30 seconds, then for 5 minutes more while the next one is rendered. Add `control: "..."` for the `Cache-Control` header.
+- `rateLimit` counts requests per client: `"20/m"`, `"5/10s"` or `{ max, window }`. Over the limit, the answer is `429` with a `Retry-After` header. All workers and servers that share a store count together; with `STORE_DRIVER=memory` each process counts on its own.
 - `bodyLimit` replaces `MAX_BODY_BYTES` for the routes it covers: `"20mb"` or a number of bytes. A bigger body gets `413`.
 - For each setting, the first rule that covers the request wins. So put specific rules before broad ones.
 

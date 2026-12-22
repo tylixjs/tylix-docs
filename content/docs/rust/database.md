@@ -97,6 +97,22 @@ let comments = post.comments(db).get().await?;               // has_many
 | `has_many(name = Type)` | With `foreign_key = "..."`, default `<model>_id` |
 | field `#[model(belongs_to = Type)]` | A method named after the field without `_id` |
 
+### Relations of a list
+
+`post.user(db)` in a loop is one query per post. For a list, load them together:
+
+```rust
+use tylix::db::eager::{belongs_to_in, has_many_in, key_of};
+
+let users = belongs_to_in::<User>(db, posts.iter().map(|p| json!(p.user_id)).collect()).await?;
+let comments = has_many_in::<Comment>(db, "post_id", posts.iter().map(|p| json!(p.id)).collect()).await?;
+
+for post in &posts {
+    let author = users.get(&key_of(&json!(post.user_id)));
+    let replies = comments.get(&key_of(&json!(post.id)));
+}
+```
+
 ### Migrations
 
 Migrations stay in TypeScript or JavaScript, in `database/migrations`, and `npx tylix migrate` runs them, as for a Node app. See [Migrations](/docs/migrations). After a migration adds a column, add the field to your structs.

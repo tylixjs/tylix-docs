@@ -13,11 +13,14 @@ Templates are HTML with `{{ }}` for expressions and `{{# }}` for blocks. Express
 <img src="{{ post.cover }}" alt="" />
 ```
 
-Text is always escaped. To render HTML you trust, use `{{@html}}`. Scripts inside it never run.
+Text is always escaped. To render HTML, use `{{@html}}` and say where it comes from. `sanitizeHtml()` cleans HTML somebody else wrote, and `trusted()` marks your own:
 
 ```tyx
-<article>{{@html post.bodyHtml}}</article>
+<article>{{@html sanitizeHtml(post.bodyHtml)}}</article>
+<figure>{{@html trusted(chart.svg)}}</figure>
 ```
+
+Both are there in every template. Without either, `npx tylix check` and the editor show a warning. See [HTML in a page](/docs/security#html-in-a-page).
 
 ## Conditionals
 

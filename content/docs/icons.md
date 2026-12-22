@@ -3,7 +3,7 @@ title: Icons
 description: Every icon in tylix-icons, with search and click-to-copy, plus how to use them in .tyx, React, Vue, Svelte and Angular, size and colour them, make them accessible and add your own.
 ---
 
-`tylix-icons` is a set of outline icons drawn on a 24×24 grid with a 1.5 stroke and round caps. Every new Tylix app already depends on it, so you don't need to install anything. The same icons are available as `.tyx` components and as React, Vue, Svelte and Angular components.
+`tylix-icons` is a set of 571 icons, drawn on a 24×24 grid with a 1.5 stroke and round caps, each with a [filled form](#filled-icons). Every new Tylix app already depends on it, so you don't need to install anything. The same icons are available as `.tyx` components and as React, Vue, Svelte and Angular components.
 
 ```tyx title="app/pages/Inbox.tyx"
 page Inbox
@@ -124,6 +124,31 @@ import { IconBell, IconSearch } from "tylix-icons/angular";
 export class InboxComponent {}
 ```
 
+## Filled icons
+
+Every icon has a filled form with `Solid` after its name, in `.tyx` and every framework. Use it for what is active or selected:
+
+```tyx
+import { IconHeart, IconHeartSolid } from "tylix-icons"
+
+{{#if liked}}
+  <IconHeartSolid class="w-5 h-5 text-rose-500" />
+{{#else}}
+  <IconHeart class="w-5 h-5" />
+{{/if}}
+```
+
+In Angular the selector is `<icon-heart-solid>`. The gallery above shows the outlines. The filled forms are new in 3.2.
+
+## From the terminal
+
+```bash
+npx tylix icons delete        # IconTrash, IconX, IconBackspace, ...
+npx tylix icons user --all
+```
+
+It finds icons by name or by meaning, and prints the import for your frontend. In code: `searchIcons("money", { limit: 5 })` from `tylix-icons/data/search`.
+
 ## Props
 
 React, Vue, Svelte and Angular icons take the same props:
@@ -232,7 +257,9 @@ export function svg(name: keyof typeof icons, size = 20) {
 Object.keys(icons).length; // 571
 ```
 
-The wrapper must set `fill="none"`, `stroke="currentColor"`, `stroke-linecap="round"` and `stroke-linejoin="round"`: the markup only holds the shapes.
+`solidIcons` holds the filled forms, under the same names; draw those with `fill="currentColor"` and no stroke.
+
+The wrapper of an outline must set `fill="none"`, `stroke="currentColor"`, `stroke-linecap="round"` and `stroke-linejoin="round"`: the markup only holds the shapes.
 
 ## Your own icons
 
@@ -256,7 +283,9 @@ Pass the `d` of a single `<path>`. Draw on a 24×24 grid with strokes, not fills
 
 ## Bundle size
 
-Each icon is its own module, and the package is marked side-effect free, so a bundle only contains the icons it imports, however many icons the package has.
+Each icon is its own module, and the package is marked side-effect free, so a bundle only contains the icons it imports, however many icons the package has. For a tool that loads a whole module to use one icon, each has its own entry point: `tylix-icons/react/IconBell`.
+
+`npx tylix icons --sprite Bell,Trash,StarSolid` writes those icons to `public/icons.svg`, for `<svg><use href="/icons.svg#Bell" /></svg>`. Compressed, a page with a sprite is about the same size as one with inline icons, so use it only when you need one file, for example in HTML from another program.
 
 ## Troubleshooting
 
@@ -266,4 +295,4 @@ Each icon is its own module, and the package is marked side-effect free, so a bu
 | The icon is invisible | It has the colour of its parent. On a white button with white text, give it a text colour class |
 | The icon is the wrong size in React | `size` sets `width` and `height`; a `className` with `w-*` and `h-*` wins over it |
 | An icon is missing after upgrading | The gallery shows the icons of the newest release. Run `npm install tylix-icons@latest` |
-| Need a filled or brand icon | The set is outline only and has no brand logos. Add one with `make:icon`, or use the logo's SVG file from `public/` |
+| Need a brand icon | The set has no brand logos. Add one with `make:icon`, or use the logo's SVG file from `public/` |

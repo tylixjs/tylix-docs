@@ -31,4 +31,15 @@ err = c.Transaction(func(c *tylix.Ctx) error { // rolled back on an error or a p
 })
 ```
 
+`HasMany` in a loop is one query per row. For a list, load the relation once with `db.HasManyIn[Comment](ctx, d, "post_id", ids)` or `db.BelongsToIn[User](ctx, d, ids)`, and look rows up with `db.KeyOf(id)`:
+
+```go
+ids := make([]any, len(posts))
+for i, p := range posts {
+	ids[i] = p.ID
+}
+comments, err := db.HasManyIn[Comment](c.Context(), c.DB(), "post_id", ids)
+first := comments[db.KeyOf(posts[0].ID)] // []Comment
+```
+
 Also: `FirstOrCreate`, `UpdateOrCreate`, `UpdateWhere`, `BelongsTo`, `HasMany`, `WithTrashed`, `Restore`, `ForceDelete`, and `db.Decode[T](row)`. Queries slower than `SLOW_QUERY_MS` (200 ms) are logged. Migrations stay in `database/migrations`: `npx tylix make:migration` and `npx tylix migrate`, as for Node.

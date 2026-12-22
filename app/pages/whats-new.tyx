@@ -3,9 +3,24 @@ page WhatsNewPage
 import SnippetWindow from "./components/SnippetWindow"
 import { IconArrowRight, IconSparkles, IconBug, IconTerminal, IconCheck, IconServer, IconLayers, IconGauge } from "tylix-icons"
 
-title "What's new in Tylix 3.0"
+title "What's new in Tylix 3"
 
 state
+  latestTabs: [
+    { key: "new-32", label: "tylix.config.ts" },
+    { key: "new-32-upgrade", label: "terminal" }
+  ]
+  latestPoints: [
+    { title: "Pages rendered once", text: "A route rule keeps a rendered page on the server, and pages that are the same for everybody are rendered at build time.", href: "/docs/performance" },
+    { title: "Safe under load", text: "A server with too much to do answers 503 at once instead of slowing down for everybody, and a restart lets open requests finish.", href: "/docs/performance#under-too-much-load" },
+    { title: "Inline scripts blocked", text: "Pages carry no inline code of their own any more, so the default Content-Security-Policy can stop injected scripts.", href: "/docs/security" },
+    { title: "HTML from users", text: "sanitizeHtml() in every template keeps the text markup and drops what could run. tylix check warns where it is missing.", href: "/docs/security#html-in-a-page" },
+    { title: "Passkeys and more ways in", text: "Passkeys, sign-in links by email, any OpenID Connect provider and Apple, with recent activity and mails about the account.", href: "/docs/js/authentication#passkeys" },
+    { title: "Tinker on production", text: "Read-only unless you say otherwise. Tables, scripts, jobs and exports, on every backend.", href: "/tinker" },
+    { title: "Relations in one query", text: "Post.query().with('author', 'comments.author') loads a list and its relations without a query per row.", href: "/docs/js/database#relations" },
+    { title: "PDF and Excel", text: "Arabic, Hebrew and Indic text, passwords and merging in PDFs. Excel exports of any size, with comments and protection.", href: "/docs/js/excel#any-number-of-rows" },
+    { title: "571 filled icons", text: "Every icon has a Solid form, and tylix icons finds one by what it means.", href: "/docs/icons#filled-icons" }
+  ]
   navTabs: [
     { key: "new-nav-config", label: "tylix.config.ts" },
     { key: "new-nav-page", label: "app/pages/posts/Edit.tyx" }
@@ -101,13 +116,14 @@ template
     <section class="relative overflow-hidden border-b border-line">
       <div class="tx-dots absolute inset-0 -z-0 opacity-70" aria-hidden="true"></div>
       <div class="relative tx-container pt-16 sm:pt-24 pb-20 max-w-3xl">
-        <p class="inline-flex items-center gap-2 font-mono text-[13px] text-muted"><IconSparkles class="w-4 h-4 text-brand dark:text-link" /> Release notes <span class="tx-badge h-5 border-0 bg-brand-soft text-brand dark:text-link">3.0.0</span></p>
-        <h1 class="tx-display mt-6 text-ink">What's new in Tylix 3.0</h1>
+        <p class="inline-flex items-center gap-2 font-mono text-[13px] text-muted"><IconSparkles class="w-4 h-4 text-brand dark:text-link" /> Release notes <span class="tx-badge h-5 border-0 bg-brand-soft text-brand dark:text-link">3.2</span></p>
+        <h1 class="tx-display mt-6 text-ink">What's new in Tylix 3</h1>
         <p class="tx-lead mt-6 max-w-[40rem]">
-          One router for every Tylix app: the same matching on Node, Rust and Go, client navigation that knows where it is going, nested layouts, and folder pages for React, Vue, Svelte and Angular. Every @tylix package shares one version and is released together.
+          3.2 keeps rendered pages, blocks inline scripts, adds passkeys and makes Tinker safe on production. 3.0 gave every Tylix app one router, on Node, Rust and Go. Every @tylix package shares one version.
         </p>
         <nav class="mt-9 flex flex-wrap items-center gap-2" aria-label="On this page">
-          <a href="#router" class="tx-btn tx-btn-primary tx-btn-sm">One router</a>
+          <a href="#v3-2" class="tx-btn tx-btn-primary tx-btn-sm">3.2</a>
+          <a href="#router" class="tx-btn tx-btn-outline tx-btn-sm">3.0: one router</a>
           <a href="#navigation" class="tx-btn tx-btn-outline tx-btn-sm">Navigation</a>
           <a href="#layouts" class="tx-btn tx-btn-outline tx-btn-sm">Layouts &amp; groups</a>
           <a href="#rules" class="tx-btn tx-btn-outline tx-btn-sm">Rules &amp; sitemaps</a>
@@ -115,6 +131,33 @@ template
           <a href="#fixes" class="tx-btn tx-btn-outline tx-btn-sm">Fixes</a>
           <a href="#upgrade" class="tx-btn tx-btn-ghost tx-btn-sm">Upgrade</a>
         </nav>
+      </div>
+    </section>
+
+    <section id="v3-2" class="border-b border-line bg-raised scroll-mt-20">
+      <div class="tx-container py-20 sm:py-24">
+        <div class="grid lg:grid-cols-12 gap-14 lg:gap-10 items-start">
+          <div class="lg:col-span-5">
+            <p class="tx-eyebrow inline-flex items-center gap-2"><IconGauge class="w-4 h-4" /> Tylix 3.2</p>
+            <h2 class="tx-h2 mt-4 text-ink">Faster under load, stricter by default.</h2>
+            <p class="tx-lead mt-5">The same on Node, Rust and Go. A few things need a look when you upgrade: they are listed in the guide.</p>
+            <div class="mt-8 flex flex-wrap items-center gap-3">
+              <a href="/docs/upgrading#from-31-to-32" class="tx-btn tx-btn-ink tx-btn-sm">Upgrade to 3.2 <IconArrowRight class="w-4 h-4" /></a>
+              <a href="/tinker" class="tx-btn tx-btn-outline tx-btn-sm">Tinker</a>
+            </div>
+          </div>
+          <div class="lg:col-span-7 min-w-0">
+            <SnippetWindow tabs="{{ latestTabs }}" />
+          </div>
+        </div>
+        <div class="mt-12 grid md:grid-cols-3 gap-px bg-line border border-line rounded-xl overflow-hidden">
+{{#each p in latestPoints}}
+          <a href="{{ p.href }}" class="bg-canvas p-7 hover:bg-raised transition-colors">
+            <h3 class="text-[15px] font-semibold text-ink">{{ p.title }}</h3>
+            <p class="mt-2 text-sm leading-relaxed text-muted">{{ p.text }}</p>
+          </a>
+{{/each}}
+        </div>
       </div>
     </section>
 

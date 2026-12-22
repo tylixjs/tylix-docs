@@ -276,7 +276,8 @@ interface SitePage {
 }
 
 const SITE_PAGES: SitePage[] = [
-    { file: "whats-new.tyx", href: "/whats-new", page: "What's new in 3.0", section: "Release notes", description: "One router on every backend, the router engine for client navigation, nested layouts and route groups, route rules, sitemaps and locale prefixes." },
+    { file: "whats-new.tyx", href: "/whats-new", page: "What's new", section: "Release notes", description: "3.2: kept and prerendered pages, a stricter policy, passkeys and a safer Tinker. 3.0: one router on every backend, the router engine for client navigation, nested layouts and route groups, route rules, sitemaps and locale prefixes." },
+    { file: "Tinker.tyx", href: "/tinker", page: "Tylix Tinker", section: "Tools", description: "A prompt inside your app with its models, routes and jobs loaded, safe to open on production." },
     { file: "Auth.tyx", href: "/auth", page: "Tylix Auth", section: "Packages", description: "Sessions, password hashing, social sign-in, two-factor and rate limits for any JavaScript framework." },
     { file: "Permissions.tyx", href: "/permissions", page: "Roles & permissions", section: "Packages", description: "Roles, wildcards, inheritance, denies, teams and expiring grants, checked on the server and in the browser." },
     { file: "Documents.tyx", href: "/documents", page: "PDF & Excel", section: "Packages", description: "Invoices, reports and spreadsheets from plain objects, with a live demo in the browser." },

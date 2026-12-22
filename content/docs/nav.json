@@ -36,6 +36,8 @@
   {
     "title": "Every backend",
     "items": [
+      { "slug": "security", "title": "Security", "badge": "New" },
+      { "slug": "performance", "title": "Performance & scaling", "badge": "New" },
       { "slug": "migrations", "title": "Migrations" },
       { "slug": "maintenance", "title": "Maintenance mode" },
       { "slug": "pwa", "title": "Installable apps (PWA)" }
@@ -45,6 +47,7 @@
     "title": "Tooling",
     "items": [
       { "slug": "cli", "title": "CLI" },
+      { "slug": "tinker", "title": "Tinker", "badge": "New" },
       { "slug": "testing", "title": "Testing components & pages" },
       { "slug": "editor-and-devtools", "title": "Editor & DevTools" },
       { "slug": "contributing", "title": "Contributing" }

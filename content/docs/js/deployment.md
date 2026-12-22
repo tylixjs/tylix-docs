@@ -13,13 +13,14 @@ npx tylix start --workers auto
 
 - One process per CPU core, sharing the port. A worker that crashes is replaced.
 - `STORE_DRIVER=database` (the default) or `redis` shares the cache, rate limits and channel messages between workers and servers.
+- On SIGTERM, `/ready` answers `503` while open requests finish, for up to 10 seconds. See [Restarts nobody notices](/docs/performance#restarts-nobody-notices).
 - `/health` and `/ready` for load balancers, and `/metrics` for Prometheus with `METRICS=true`.
 - JSON logs carrying each request's `X-Request-Id`, and warnings for slow requests and slow queries.
 
 Every setting is documented in the generated `.env`, and `npx tylix doctor` shows each value and where it came from.
 
 > [!WARNING]
-> Set `AUTH_SECRET` to 32+ random characters, keep `APP_DEBUG=false`, and set `APP_URL` to your public URL. Turn on `TRUST_PROXY` only behind a proxy you control.
+> Set `AUTH_SECRET` to 32+ random characters, keep `APP_DEBUG=false`, and set `APP_URL` to your public URL. Turn on `TRUST_PROXY` only behind a proxy you control. [Security](/docs/security#before-you-go-live) has the full list.
 
 ## On your own server
 
@@ -288,6 +289,7 @@ npx tylix doctor                            # every setting and where it came fr
 | Every visitor has the same IP in the logs and rate limits | `TRUST_PROXY=true` is missing, or nginx doesn't send `X-Forwarded-For` |
 | `413 Request Entity Too Large` from nginx (an HTML page, not JSON) | Raise `client_max_body_size` above `MAX_BODY_BYTES` |
 | Writes from the browser answer `403` | The page's origin isn't `APP_URL`. Fix `APP_URL`, or add the other origin to `TRUSTED_ORIGINS` |
+| Another site or subdomain can't show your images | Set `CROSS_ORIGIN_RESOURCE_POLICY` to `same-site` or `cross-origin` ([Security](/docs/security#response-headers)) |
 | Channels connect on the server but not from browsers | See the troubleshooting table in [Channels](/docs/js/channels#troubleshooting) |
 
 ## Rust and Go apps

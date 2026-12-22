@@ -33,4 +33,4 @@ tylix> db.all("SELECT id, email FROM users LIMIT 5")
 tylix> seed()            // runs your Go seeders (tylix db:seed)
 ```
 
-See [Tinker](/docs/js/tinker).
+Models are made from your tables, so there are no files to write: `posts` gives you `Post`, as in `show(Post.with("user").latest().limit(3))`. They read and write the database directly, without your server's validation or hooks. Use `request()` when those matter. `npx tylix tinker --build` builds the server before the prompt opens. See [Tinker](/docs/tinker).

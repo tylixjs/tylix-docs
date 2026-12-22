@@ -67,7 +67,8 @@ export async function channels(server: ChannelServer) {
 | API | |
 | --- | --- |
 | `server.channel(name, handlers)` | Registers a channel. Browsers join it at `/<name>`. A name that isn't registered is refused with close code `1008` |
-| `onConnect(client)` | A browser joined |
+| `authorize(req)` | Decides who may join, before anything else runs. `false` closes the connection with `1008` "Not allowed" |
+| `onConnect(client, req)` | A browser joined. `req` is the request it connected with |
 | `onMessage(client, data)` | A browser sent JSON. Messages that aren't valid JSON are dropped before this is called |
 | `onDisconnect(client)` | A browser left (tab closed, page changed, network lost) |
 | `server.broadcast(name, data)` | Sends `data` to everyone on `name`, on this server and on every other channel server |
@@ -464,6 +465,7 @@ In a job, it's `job.ctx.broadcast(...)`. Node and Rust share the store topic, so
 | `CHANNELS_PORT` / `channels.port` | `6001` | The port the channel server listens on, and the port pages tell browsers to connect to |
 | `STORE_DRIVER` | `database` | How `broadcast()` reaches the channel server: `database` or `redis`. Not `memory` (below) |
 | `REDIS_URL` | | With `STORE_DRIVER=redis` |
+| `CHANNELS_MAX_PAYLOAD` | `65536` | The largest message a browser may send, in bytes. A bigger one closes its connection with `1009` |
 
 ```ts title="tylix.config.ts"
 export default {
@@ -475,7 +477,7 @@ export default {
 
 | Driver | Delivery | Use it when |
 | --- | --- | --- |
-| `database` | Through the `tylix_events` table, polled every 250 ms. Messages older than a minute are deleted | The default. Fine for notifications, dashboards and chat on one or a few servers |
+| `database` | Through the `tylix_events` table: at once on PostgreSQL (`LISTEN/NOTIFY`), polled every 250 ms on other databases and behind PgBouncer in transaction mode. Messages older than a minute are deleted | The default. Fine for notifications, dashboards and chat on one or a few servers |
 | `redis` | Redis pub/sub: immediate | High message rates, many servers, or when 250 ms is too slow. `npm install redis` and set `REDIS_URL` |
 | `memory` | Only inside one process | Never with channels: `channels:work` is its own process, so `broadcast()` from the app can't reach it. `server.broadcast()` inside `app/channels.ts` still works |
 
@@ -597,14 +599,32 @@ Run a channel server on each machine with `STORE_DRIVER=redis` and the same `RED
 ## Security
 
 > [!WARNING]
-> Channels have no authentication yet. Anyone who knows a channel's name can join it, read what's sent to it, and send to it. Don't broadcast private data on a channel with a guessable name.
+> A channel without `authorize` is public. Anyone who knows its name can join it, read what's sent to it, and send to it.
 
-Until channels can check the user:
+`authorize` gets the request the browser connected with, cookies included. This channel is for signed-in users:
+
+```ts title="app/channels.ts"
+import { parseCookies } from "@tylix/core";
+import { ACCESS_TOKEN_COOKIE, verifyTylixAccessToken } from "@tylix/auth";
+
+server.channel("team", {
+  async authorize(req) {
+    const token = parseCookies(req)[ACCESS_TOKEN_COOKIE];
+    const { valid } = await verifyTylixAccessToken(token ?? "", process.env.AUTH_SECRET);
+    return valid;
+  },
+});
+```
+
+An error in `authorize` refuses the connection too. In Go it is `c.Channel("team").Authorize(func(r *http.Request) bool { ... })`, and in Rust `c.channel("team").authorize(|req| async move { ... })`. It runs once, when the browser joins: someone who signs out keeps their open connection.
+
+Also:
 
 - Treat every message from a browser as untrusted. Validate its shape and size in `onMessage` before relaying it, as in the `chat` example above.
 - Make channels that only the server writes to: leave out `onMessage`, and send with `broadcast()` from routes, which do check the user.
 - Send private notices through the API instead: broadcast only "something changed" (`{ type: "orders-updated" }`), and let each browser fetch its own data with `useApi`, which runs the route's auth and permissions.
-- For a per-user channel, use a name that can't be guessed, such as a random token stored on the user, and still send nothing secret on it.
+
+Every connection is checked every 30 seconds and dropped when it doesn't answer. A browser that can't keep up misses messages, instead of growing the server's memory.
 
 ## Troubleshooting
 

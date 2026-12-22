@@ -93,6 +93,12 @@ npx tylix channels:work
 const stats = await cache.remember("stats:home", 60, () => computeStats());
 ```
 
+When the value runs out, one process computes the next, across all workers and servers, and the others wait for it. With `stale`, nobody waits: the old value is answered for a while longer, and the next one is computed in the background.
+
+```ts
+const stats = await cache.remember("stats:home", 60, computeStats, { stale: 300 });
+```
+
 The cache, rate limits and channel messages live in one store, so several workers or servers act as one. `STORE_DRIVER` picks it: `database` (default, the app's own database), `redis` (heavy traffic, `REDIS_URL`, `npm install redis`) or `memory` (a single process only).
 
 ## Mail

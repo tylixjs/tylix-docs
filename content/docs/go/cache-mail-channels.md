@@ -10,7 +10,7 @@ stats, err := cache.Remember(c.Context(), c.Cache(), "stats", time.Minute, loadS
 err = c.Cache().Forget(c.Context(), "stats")
 ```
 
-The store is `STORE_DRIVER`: `memory`, `database` or `redis` (`REDIS_URL`), with Node's keys and prefix, so what one backend caches or counts the others see. `Remember` computes a missing value once even when many requests ask at the same moment.
+The store is `STORE_DRIVER`: `memory`, `database` or `redis` (`REDIS_URL`), with Node's keys and prefix, so what one backend caches or counts the others see. `Remember` computes a missing value once, across all processes and servers, even when many requests ask at the same moment. `cache.RememberStale(ctx, c.Cache(), "stats", time.Minute, 5*time.Minute, loadStats)` also answers the old value for up to five minutes more while the next one is computed, so no request waits.
 
 ## Mail
 

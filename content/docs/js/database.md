@@ -48,6 +48,16 @@ await Post.update(7, { title: "New title" });
 await Post.delete(7);
 ```
 
+### A table row by row
+
+`each()` goes through any number of rows without loading them all. It reads 1,000 at a time, or as many as you say:
+
+```ts
+for await (const order of Order.where("status", "paid").each()) {
+  await archive(order);
+}
+```
+
 ### Pagination
 
 ```ts
@@ -62,6 +72,41 @@ const page = await Post.paginate({ page: 2, limit: 20, where: { user_id: 1 } });
 ```ts
 const claimed = await Job.updateWhere({ id, status: "pending" }, { status: "processing" }); // 1 or 0
 ```
+
+## Relations
+
+Declare how models belong together, and load related rows with one query per relation instead of one per row:
+
+```ts title="app/models/Post.ts"
+import { Model, belongsTo, hasMany } from "@tylix/orm";
+import { User } from "./User.js";
+import { Comment } from "./Comment.js";
+
+export class Post extends Model {
+  static table = "posts";
+  static relations = {
+    author: belongsTo(() => User, "user_id"),
+    comments: hasMany(() => Comment, "post_id"),
+  };
+}
+```
+
+```ts
+const posts = await Post.query().with("author", "comments.author").latest().get();
+posts[0].author.name;
+posts[0].comments[0].author.name;
+
+await Post.paginate({ page: 1, limit: 20, with: ["author"] });
+await Post.load(rows, "comments"); // onto rows you already have
+```
+
+| | Each row gets |
+| --- | --- |
+| `belongsTo(() => User, "user_id")` | The user its `user_id` names, or `null` |
+| `hasMany(() => Comment, "post_id")` | A list of the comments whose `post_id` is its `id` |
+| `hasOne(() => Profile, "user_id")` | The first match, or `null` |
+
+The model is given as a function so two models can name each other. A dot loads a relation of a relation.
 
 ## Observers
 
@@ -119,4 +164,4 @@ npx tylix tinker
 42
 ```
 
-`tinker` is a REPL with your models, services and routes loaded. `--eval "..."` runs one expression and exits.
+[Tinker](/docs/tinker) is a prompt with your models, services and routes loaded: `show(Post)` prints rows as a table, `describe("posts")` its columns and `relations(Post)` what it declares. `--eval "..."` runs one expression and exits, and `--read-only` makes sure nothing changes.

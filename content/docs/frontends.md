@@ -316,7 +316,7 @@ export async function render({ url, session, load, error }) {
 }
 ```
 
-The router finds the page first (and answers with a redirect when its meta says the visitor may not see it). `renderWithData` then renders, loads every `useApi` URL the page asked for, and renders again until the page has its data. What it loaded goes into the page as `window.__TYLIX_DATA__`, so hydration doesn't fetch it a second time. A component can set the status or redirect through `useServerContext()` (the starter's not-found page answers 404 this way; with `router.strictNotFound`, so does the server, rendered or not).
+The router finds the page first (and answers with a redirect when its meta says the visitor may not see it). `renderWithData` then renders, loads every `useApi` URL the page asked for, and renders again until the page has its data, up to 10 times when each request waits for the one before. What it loaded goes into the page as `window.__TYLIX_DATA__`, so hydration doesn't fetch it a second time. A component can set the status or redirect through `useServerContext()` (the starter's not-found page answers 404 this way; with `router.strictNotFound`, so does the server, rendered or not).
 
 `load()` calls are API calls made as the visitor, with their cookies: the route's auth, permissions, validation and rate limits apply exactly as for a call from the browser. Only `GET` requests to the app's own `/api/` URLs are allowed during a render.
 
@@ -446,6 +446,8 @@ npx tylix start
 | ![Node.js](logo:node) Node | `dist/client`, `dist/server` | Node: the API, the pages and SSR in one process |
 | ![Rust](logo:rust) Rust | `server/target/release/<app>` with `dist/client` and the manifest inside | The binary; with SSR, plus Node render workers from `dist/server` |
 | ![Go](logo:go) Go | `server/bin/release/<app>` with `dist/client` and the manifest inside | The binary; with SSR, plus Node render workers from `dist/server` |
+
+It also prints how much JavaScript the largest page loads, and [warns above 200 KB](/docs/performance#how-much-javascript-a-page-loads).
 
 What the server needs:
 
