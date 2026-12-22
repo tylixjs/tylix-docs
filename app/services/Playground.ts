@@ -76,7 +76,6 @@ function failCurrent(error: Error) {
 
 function spawn(): Worker {
     const w = new Worker(WORKER_URL);
-    w.unref();
     w.on("message", (reply: WorkerReply) => {
         const job = current;
         if (!job || reply.id !== job.id) return;
@@ -96,6 +95,9 @@ function spawn(): Worker {
     w.on("exit", () => {
         if (worker === w) worker = null;
     });
+    // Last: adding a "message" listener makes the worker keep the process
+    // alive again.
+    w.unref();
     return w;
 }
 
