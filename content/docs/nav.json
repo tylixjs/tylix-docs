@@ -38,6 +38,7 @@
     "items": [
       { "slug": "security", "title": "Security", "badge": "New" },
       { "slug": "performance", "title": "Performance & scaling", "badge": "New" },
+      { "slug": "benchmarks", "title": "Benchmarks", "badge": "New" },
       { "slug": "migrations", "title": "Migrations" },
       { "slug": "maintenance", "title": "Maintenance mode" },
       { "slug": "pwa", "title": "Installable apps (PWA)" }

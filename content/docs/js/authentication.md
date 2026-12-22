@@ -102,7 +102,7 @@ Apple needs an `https` address, so it can't be tried on `localhost`.
 
 People sign in with a fingerprint, their face or a device PIN. There is no password to guess or steal, and a passkey only works on your site.
 
-The routes and the browser client are ready; the starter's pages don't have the buttons yet. Add one for a signed-in user, and one on the login page:
+A new app has "Sign in with a passkey" on its login page and a list on the dashboard to add and remove passkeys (`PasskeyButton` and `PasskeyList` in the components folder), whatever the frontend. In an app made before 3.2, or on a page of your own, use the browser client:
 
 ```ts
 import { createAuthClient, passkeysSupported } from "@tylix/auth/client";
@@ -117,6 +117,18 @@ if (passkeysSupported()) {
 await auth.passkeys();        // the user's passkeys, for a settings page
 await auth.removePasskey(id);
 ```
+
+In a `.tyx` page, load the client in the action that needs it:
+
+```tyx
+async signIn() {
+  const { createAuthClient } = await import("/_tylix/auth/client.js")
+  await createAuthClient().signInWithPasskey()
+  window.location.href = "/dashboard"
+}
+```
+
+In React, Vue, Svelte and Angular, call `auth.reload()` after `signInWithPasskey()`, so the app (and its other open tabs) knows who is signed in.
 
 `addPasskey()` and `signInWithPasskey()` reject with the browser's `NotAllowedError` when the person closes its dialog.
 

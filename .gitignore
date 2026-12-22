@@ -5,3 +5,4 @@ dist/
 storage/logs/*.log
 .env.production
 public/tailwind.css
+.tylix_tinker_history
