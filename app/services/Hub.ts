@@ -4,6 +4,7 @@
  *
  *   HUB_URL       where the Hub runs          (default http://localhost:3001)
  *   HUB_PRODUCT   the product's slug there    (default tylix)
+ *   HUB_API_KEY   the product's reporting key, for the heartbeat
  *
  * Answers are cached for 60 seconds. If the Hub can't be reached, the last
  * good answer is served (marked stale) rather than an error.
@@ -111,4 +112,47 @@ export function status() {
             announcements,
         };
     });
+}
+
+export interface HeartbeatOptions {
+    key: string;
+    version: string;
+    url?: string;
+    everyMs?: number;
+    warn: (message: string) => void;
+}
+
+/**
+ * Tells the Hub that this site is up: at once, then every minute. The Hub
+ * calls a product down after 3 minutes without one. Returns a function that
+ * stops it. A problem is logged once, until it works again.
+ */
+export function startHeartbeat({ key, version, url = HUB_URL, everyMs = 60_000, warn }: HeartbeatOptions): () => void {
+    let warned = false;
+    const problem = (message: string) => {
+        if (!warned) warn(message);
+        warned = true;
+    };
+
+    const beat = async () => {
+        try {
+            const res = await fetch(`${url}/api/v1/ingest/heartbeat`, {
+                method: "POST",
+                headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
+                body: JSON.stringify({ version }),
+                signal: AbortSignal.timeout(TIMEOUT_MS),
+            });
+            await res.arrayBuffer();
+            if (res.ok) warned = false;
+            else if (res.status === 401) problem("The Hub doesn't know HUB_API_KEY. Issue a new reporting key for this product in the Hub.");
+            else problem(`The Hub answered ${res.status} to the heartbeat.`);
+        } catch (err) {
+            problem(`The heartbeat didn't reach the Hub at ${url}: ${(err as Error).message}`);
+        }
+    };
+
+    void beat();
+    const timer = setInterval(() => void beat(), everyMs);
+    timer.unref();
+    return () => clearInterval(timer);
 }
