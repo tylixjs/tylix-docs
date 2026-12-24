@@ -51,6 +51,7 @@ npx tylix log:clear
 
 - Every request gets an id (`X-Request-Id`), and log lines written while it runs carry it.
 - Logs are JSON lines in production and readable lines in development (`LOG_FORMAT`).
+- What a visitor sends can't look like a log entry of its own: such a line is indented, and control codes are spelled out (since 3.3.1).
 - Requests slower than `SLOW_REQUEST_MS` and queries slower than `SLOW_QUERY_MS` are logged as warnings.
 
 ## Metrics and health
@@ -66,6 +67,6 @@ addReadinessCheck("payments", () => paymentsApi.ping());
 | --- | --- |
 | `/health` | Always on: the process is alive |
 | `/ready` | Always on: every readiness check passes |
-| `/metrics` | Prometheus format, with `METRICS=true`. Guarded by `METRICS_TOKEN` (`Authorization: Bearer …`), or local-only without it |
+| `/metrics` | [Prometheus](/docs/monitoring) format, with `METRICS=true`. Guarded by `METRICS_TOKEN` (`Authorization: Bearer …`), or local-only without it |
 
-Rust and Go binaries answer `/health`, `/ready` and `/metrics` the same way. With a React, Vue, Svelte or Angular frontend and server rendering on, `/ready` has an `ssr` check (`"degraded"`, still 200, while no render worker is up) and `/metrics` adds `tylix_ssr_renders_total{result="ok|fallback|redirect"}`, `tylix_ssr_render_duration_seconds`, `tylix_ssr_workers_ready` and `tylix_ssr_workers_replaced_total{reason=...}`. See [Server rendering on Rust and Go](/docs/frontends#health-and-metrics).
+Rust and Go binaries answer `/health`, `/ready` and `/metrics` the same way. The list of metrics, and tracing with OpenTelemetry, are in [Monitoring & tracing](/docs/monitoring). With a React, Vue, Svelte or Angular frontend and server rendering on, `/ready` has an `ssr` check (`"degraded"`, still 200, while no render worker is up) and `/metrics` adds `tylix_ssr_renders_total{result="ok|fallback|redirect"}`, `tylix_ssr_render_duration_seconds`, `tylix_ssr_workers_ready` and `tylix_ssr_workers_replaced_total{reason=...}`. See [Server rendering on Rust and Go](/docs/frontends#health-and-metrics).

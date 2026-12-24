@@ -5,7 +5,7 @@ description: Sign-in, sessions, roles and permissions in a Go app.
 
 ## Authentication and permissions
 
-`Auth()` serves the same routes as the Node auth controller (`/api/register`, `/api/login`, `/api/me`, refresh, logout, email verification, password reset, sessions, [passkeys, sign-in links and recent activity](/docs/js/authentication#passkeys), and sign-in with Google, GitHub, OpenID Connect and Apple; Discord, GitLab, Microsoft or your own provider with `app.OAuth(...)`), on the tables `npx tylix make:auth` creates.
+`Auth()` serves the same routes as the Node auth controller (`/api/register`, `/api/login`, `/api/me`, refresh, logout, email verification, password reset, sessions, [two-factor sign-in](/docs/js/authentication#two-factor), [passkeys, sign-in links and recent activity](/docs/js/authentication#passkeys), and sign-in with Google, GitHub, OpenID Connect and Apple; Discord, GitLab, Microsoft or your own provider with `app.OAuth(...)`), on the tables `npx tylix make:auth` creates.
 
 ```go
 app.Auth().
@@ -27,6 +27,6 @@ app.OnAuthEvent(func(c *tylix.Ctx, event tylix.AuthEvent) {
 })
 ```
 
-Passkeys, sign-in links and activity need two tables: `npx tylix make:auth`, then `npx tylix migrate`.
+Two-factor sign-in, passkeys, sign-in links and activity need tables of their own: `npx tylix make:auth`, then `npx tylix migrate`.
 
 Roles and permissions use the tables `npx tylix make:permissions` creates and the roles in `app/permissions` (`npx tylix permission:sync` loads them). Check them with `.Permission("posts.create")` on a route, or `c.Can("posts.update", post)`, `c.HasRole("admin")` and `c.Permissions().For(user).Team("acme")` in a handler. Resource rules go in `app.PermissionRule`.

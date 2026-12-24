@@ -27,6 +27,8 @@ await routes.$request("DELETE /api/posts/:id", { params: { id: 7 } });
 
 The client runs on `api()` from `@tylix/client`, so session refresh and the `{ ok, data, error }` results work the same as everywhere else.
 
+Routes that [take files](/docs/uploads) have `FormData` as their body.
+
 ## In CI
 
 ```bash
@@ -34,6 +36,20 @@ npx tylix routes:types --check
 ```
 
 This fails when the generated file is stale, meaning someone changed a route and didn't commit the new types.
+
+## OpenAPI
+
+```bash
+npx tylix api:docs
+```
+
+This writes `openapi.json`, an OpenAPI 3.1 document of the same routes and types, on Node, Rust and Go. Use it for a reference page, for Postman, or to make clients in other languages.
+
+| Option | |
+| --- | --- |
+| `--out docs/api.json` | Another file |
+| `--check` | For CI: fails when the file is out of date |
+| `--stdout` | Print it instead |
 
 ## Turning it off
 

@@ -70,7 +70,7 @@ template
     <header class="max-w-2xl">
       <p class="tx-eyebrow">Changelog</p>
       <h1 class="tx-h2 mt-4 text-ink">What's new in Tylix</h1>
-      <p class="tx-lead mt-4">New features, improvements and fixes, release by release. Tylix follows semantic versioning, so 2.x never breaks your app.</p>
+      <p class="tx-lead mt-4">New features, improvements and fixes, release by release. Tylix follows semantic versioning: anything that would break your app waits for 4.0.</p>
     </header>
 
 {{#if releases.length > 0}}

@@ -63,6 +63,8 @@ tylix::queue::dispatch(ctx.db()?, "SendInvoice", json!({ "invoiceId": 7 }), Dela
 
 Defaults come from `QUEUE_TRIES`, `QUEUE_BACKOFF` and `QUEUE_TIMEOUT`, as in Node. Jobs use the same `jobs` table, so `npx tylix queue:failed`, `queue:retry` and `queue:flush` work as usual. A Rust worker only claims jobs it has a handler for, so Node and Rust workers can share one queue.
 
+`npx tylix queue:work --concurrency 10`, or `QUEUE_CONCURRENCY`, runs that many jobs at the same time (default 1).
+
 `npx tylix make:job SendInvoice` writes the file and registers it.
 
 ## Seeders and scheduled tasks

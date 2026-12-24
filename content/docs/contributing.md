@@ -4,7 +4,7 @@ description: How to run Tylix from source, the test suites, and how releases are
 ---
 
 ```bash
-git clone https://github.com/Mbiyrukzz/tylix.git
+git clone https://github.com/tylixjs/tylix.git
 cd tylix
 npm install
 npm test

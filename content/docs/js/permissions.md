@@ -40,6 +40,15 @@ await permissions.can(user, "posts.delete");  // false, denied by the role
 await permissions.hasRole(user, "writer");    // true, inherited
 ```
 
+## Protect a route
+
+```ts title="app/routes/admin.ts"
+router.delete("/api/posts/:id", permissions.middleware({ permission: "posts.delete" }), destroy);
+router.get("/api/admin/stats", permissions.middleware({ role: "admin" }), stats);
+```
+
+Without access the answer is a `403`. The keys are `permission` and `role`. A check that asks for nothing, such as `{ roles: "admin" }` or a `permission` that is `undefined`, is an error when the app starts (since 3.3.1). Before, it let every signed-in user in.
+
 ## Names and wildcards
 
 | Grant | Covers |

@@ -119,6 +119,14 @@ async fn mine(ctx: Ctx, user: AuthUser) -> Result<Json<Vec<Post>>, Error> {
 | `session_id` | The session's id, when the token has one |
 | `claims` | Every claim of the access token |
 
+### Files: `.upload()`
+
+```rust
+r.post("/api/covers", store).auth().upload(UploadRules::new().max_bytes(2 << 20).types(["image/png", "image/jpeg"]));
+```
+
+The handler takes `upload: Upload`, and `upload.file("cover")` is the file. See [File uploads](/docs/uploads).
+
 ## Typed client from Rust types
 
 Every route describes itself from its handler's signature, and `app/types/api.d.ts` is written from that:

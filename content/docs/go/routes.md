@@ -36,12 +36,14 @@ The value a handler returns is written as JSON, byte for byte what `JSON.stringi
 | `c.Param("id")`, `c.ParamInt64("id")` | Route parameters |
 | `c.Query("q")`, `c.Cookie("name")`, `c.Header()` | The query string, cookies, response headers |
 | `c.Body()`, `c.RawBody()` | The parsed JSON body (`*ordered.Object`, ...), the raw bytes |
+| `c.File("cover")`, `c.Files()` | Uploaded files, on routes with `.Upload(...)`. See [File uploads](/docs/uploads) |
 | `c.User()` | The signed-in user on `.Auth()` routes (`UserID`, `Claims`) |
 | `c.DB()`, `c.Transaction(fn)` | The database |
 | `c.Mail()`, `c.Cache()`, `c.Store()` | Mail, cache and the shared store |
 | `c.Dispatch(job, payload, delay)`, `c.Broadcast(channel, data)` | Queue a job, send to a channel |
 | `c.Can`, `c.HasRole`, `c.Authorize` | Permission checks |
 | `c.Documents()`, `c.Download(doc, name)` | PDFs and workbooks |
+| `c.Storage()` | Where [uploaded files](/docs/uploads#where-files-go) are kept |
 | `c.Context()` | The request's `context.Context` |
 
 ### Errors

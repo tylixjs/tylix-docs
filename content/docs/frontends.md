@@ -360,6 +360,8 @@ The binary looks after its workers:
 
 `tylix start` tells the binary where Node and the worker script are, so you only set these to tune them.
 
+The workers run in a sandbox: page code can't write files, start programs, or read `.env`, `storage/` and the database file. If a page reads files of the app while it renders, list them in `TYLIX_RENDER_ALLOW_READ`. See [The render sandbox](/docs/security#the-render-sandbox).
+
 ### Health and metrics
 
 `/ready` has an `ssr` check. While no worker is up it answers **200** with `"status": "degraded"`: pages still work client-rendered, so a load balancer keeps the app in rotation, and your monitoring can still alert on it.

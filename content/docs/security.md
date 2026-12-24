@@ -6,7 +6,7 @@ description: What a Tylix app protects by default, on Node, Rust and Go, and the
 Every backend sends the same security headers and applies the same limits. Most of this needs nothing from you; this page says what is on, and what you can turn on.
 
 > [!NOTE]
-> The strict policy, `sanitizeHtml()`, Trusted Types, `Cross-Origin-Resource-Policy` and `TYLIX_DB_READ_ONLY` are new in 3.2.
+> **3.3.1 fixes security problems.** If your app runs an older version, [upgrade](/docs/upgrading#from-32-to-33) first. What it fixes is under [Security releases](#security-releases).
 
 ## Content-Security-Policy
 
@@ -42,7 +42,10 @@ Run `npx tylix build` after you upgrade. Pages built by 3.1 or earlier keep the 
 <figure>{{@html trusted(chart.svg)}}</figure>
 ```
 
-`sanitizeHtml()` keeps text markup: headings, paragraphs, lists, links, images, tables and code. Scripts, event attributes, styles, classes, embeds and links such as `javascript:` go. Links to other sites get `rel="nofollow ugc noopener"`. Both functions are there in every template, without an import, and give the same result on the server and in the browser.
+`sanitizeHtml()` keeps text markup: headings, paragraphs, lists, links, images, tables and code. Scripts, event attributes, styles, classes, embeds and links such as `javascript:` go. Links to other sites get `rel="nofollow ugc noopener"`. Both functions are there in a page's and a layout's template, without an import, and give the same result on the server and in the browser.
+
+> [!WARNING]
+> Up to 3.3.1 they are missing in **components**: the place stays empty, and the browser console says `sanitizeHtml is not a function`. Call the function in the page and pass the result on: `<Article html="{{ sanitizeHtml(post.body) }}" />`. The component then writes `{{@html html}}`, and the warning of `npx tylix check` for that line is harmless.
 
 `npx tylix check`, `npx tylix dev` and the editor warn about a `{{@html}}` with neither. It is a warning, so nothing fails.
 
@@ -56,6 +59,14 @@ In a controller, or in React, Vue, Svelte and Angular, import it:
 
 ```ts
 import { sanitizeHtml } from "@tylix/shared/html";
+```
+
+### Data in a script
+
+Since 3.3.1, a value inside `<script>` or `<style>` can't end the element, so structured data is safe to write in a page:
+
+```tyx
+<script type="application/ld+json">{{ JSON.stringify({ "@type": "Article", headline: post.title }) }}</script>
 ```
 
 ### Trusted Types
@@ -106,18 +117,49 @@ A `POST`, `PUT`, `PATCH` or `DELETE` that a browser sends from another origin ge
 
 | Limit | Setting | Default |
 | --- | --- | --- |
-| Request body | `MAX_BODY_BYTES`, or `bodyLimit` in a [route rule](/docs/routing#route-rules) | 1 MB; new apps set 4 MB |
+| Request body | `MAX_BODY_BYTES`, or `bodyLimit` in a [route rule](/docs/routing#route-rules) | 1 MB, then `413` |
+| Time for a request body to arrive | `BODY_TIMEOUT_MS` | 60 s, then `408` |
+| Uploaded files | [the route's `upload()` rules](/docs/uploads) | 10 files of 10 MB, on routes that take files |
 | Request line and headers | `MAX_HEADER_BYTES` | 16 KB, then `431` |
 | Idle connections | `KEEP_ALIVE_TIMEOUT_MS` | 65 s |
+| A database statement | `DATABASE_QUERY_TIMEOUT_MS` | none |
+| Pages in the [page cache](/docs/performance#pages-rendered-once) | | 256 MB per process |
 | A WebSocket message | `CHANNELS_MAX_PAYLOAD` | 64 KB |
 | Requests per client | `rateLimit` in a [route rule](/docs/routing#route-rules) | none; sign-in has its own |
 
-Rate limits count across all workers and servers that share a store.
+Rate limits count across all workers and servers that share a store. Apps made before 3.3 have `MAX_BODY_BYTES=4194304` in `.env`, for images sent as text.
+
+`DATABASE_QUERY_TIMEOUT_MS=10000` makes the database stop a statement after 10 seconds. MySQL applies it to `SELECT` only. SQLite and migrations are left alone.
+
+## The render sandbox
+
+On Rust and Go, the Node workers that render your pages can't write files, start programs or load native addons. They can read only the page code and its packages: not `.env`, not `storage/`, not the database file. It is on by default and needs Node 22.13 or newer.
+
+| Setting | |
+| --- | --- |
+| `TYLIX_RENDER_ALLOW_READ` | More that pages may read, separated by commas: `content,data/countries.json` |
+| `TYLIX_RENDER_PERMISSIONS=off` | No sandbox, for a page that needs a native addon |
+
+A page that needs more than it may have is rendered in the browser instead, and the log names the setting. The network isn't limited.
 
 ## Files and URLs from users
 
 - PDFs and workbooks load images and fonts from public addresses only, checked again after every redirect, so a URL a user typed can't reach your internal network. `remote: { hosts: [...] }` narrows it further. See [PDF documents](/docs/js/pdf#files-and-urls).
+- An uploaded file's type comes from its bytes, not from its name. See [File uploads](/docs/uploads#the-file).
+- Workbooks, PDFs and SVGs that would take far more work than their size explains are refused. See [Excel & CSV](/docs/js/excel#files-from-users) and [PDF documents](/docs/js/pdf#files-and-urls).
 - Text that starts with `=` in an exported `.csv` or `.xlsx` stays text. See [Excel & CSV](/docs/js/excel#csv).
+
+## What your app takes care of
+
+Tylix can't know these for you:
+
+- **Who may do what.** Put `auth()` or a permission on every route that needs it, and check that the record belongs to the user.
+- **The types in a body.** `req.body.email` can be a number, a list or an object. Check it with [`validated()`](/docs/js/validation) before you use it.
+- **SQL of your own.** Pass values as parameters, never inside the text.
+- **Columns from users.** If visitors choose what to sort by, pick from a list of your own.
+- **Channels.** Without `authorize`, anybody can connect to a [channel](/docs/js/channels), from any website.
+
+Each package's `SECURITY.md` has the full list for that package.
 
 ## A database that can't be changed
 
@@ -134,3 +176,26 @@ Starts any Tylix server with a database connection that refuses writes, for a mi
 3. `TRUST_PROXY=true` only behind a proxy you control.
 4. `CSP_MODE=enforce`, once the console is quiet.
 5. `npx tylix doctor` has nothing red.
+6. Every `@tylix/*` package is on the newest version.
+
+## Security releases
+
+Fixes go into the newest version, so stay on it. All packages, crates and modules are released together.
+
+**3.3.1**, 24 December 2026. Upgrade with [these steps](/docs/upgrading#from-32-to-33). The most important fixes:
+
+| Package | What could happen before |
+| --- | --- |
+| `@tylix/compiler` | With `ssr: true`, a visitor's text inside `<script>`, `<style>` or `<noscript>` could run as a script |
+| `@tylix/core` | One bad connection could stop the channel server, without a sign-in |
+| `@tylix/shared` | Checking a long made-up email address could keep the server busy for seconds or minutes |
+| `@tylix/orm` | On SQLite and MongoDB, an object in a JSON body could change what a statement does |
+| `@tylix/auth` | Many guesses at the same moment got past the login limit, on Rust and Go too |
+| `@tylix/permissions` | A permission that was just revoked could keep working |
+| `@tylix/pdf`, `@tylix/excel`, `@tylix/mail` | A small file or a long address could keep the server busy or use up its memory |
+
+The [changelog](/changelog) and the repository's [CHANGELOG.md](https://github.com/tylixjs/tylix/blob/main/CHANGELOG.md) have all of them.
+
+## Report a problem
+
+Please don't open a public issue. [Report it privately on GitHub](https://github.com/tylixjs/tylix/security/advisories/new), or write to hello@ashmif.com with "Security" and the package's name in the subject. Say which version you use and how to repeat it.

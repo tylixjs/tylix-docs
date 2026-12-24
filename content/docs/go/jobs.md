@@ -32,6 +32,8 @@ _, err = c.Dispatch("SendInvoice", tylix.Map{"order_id": 42}, 10*time.Minute) //
 
 `npx tylix queue:work` runs the binary's worker on the `jobs` table. A failed job is tried again after its backoff (`queue.Fixed`, `queue.List`, `queue.Exponential`, with jitter) until `Tries`; `Failed(func(job, err))` runs after the last. Jobs whose worker died are taken back after five minutes without a heartbeat, and done jobs are pruned after `QUEUE_KEEP_DONE_DAYS` (7). `QUEUE_TRIES`, `QUEUE_BACKOFF`, `QUEUE_TIMEOUT` and `queue` in `tylix.config` set the defaults. `queue:failed`, `queue:retry`, `queue:flush` and `queue:prune` work as for Node.
 
+`npx tylix queue:work --concurrency 10`, or `QUEUE_CONCURRENCY`, runs that many jobs at the same time (default 1).
+
 Node, Rust and Go workers can share one queue: each claims only the jobs it has a handler for.
 
 ## Seeders and scheduled tasks

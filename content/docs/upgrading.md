@@ -3,6 +3,49 @@ title: Upgrading
 description: Moving an app to the newest Tylix 3, to 3.0 from 2.x, or to 2.x from 1.x. A few commands, and nothing you have to rewrite.
 ---
 
+## From 3.2 to 3.3
+
+```bash
+npm install @tylix/cli@^3.3.1 @tylix/core@^3.3.1 @tylix/compiler@^3.3.1 @tylix/orm@^3.3.1 @tylix/auth@^3.3.1 @tylix/shared@^3.3.1
+npx tylix check
+npx tylix make:auth && npx tylix migrate   # in an app with authentication, for two-factor sign-in
+npx tylix build
+```
+
+Upgrade every other `@tylix/*` package you use too. As before, `make:auth` writes the auth controller again: commit first, and put your own changes back. Without the new table, two-factor sign-in is off and everything else works.
+
+> [!WARNING]
+> **3.3.1 fixes security problems** in most packages, on Node, Rust and Go. Some need no sign-in. Upgrade also if you skip the rest of 3.3 for now. See [Security releases](/docs/security#security-releases).
+
+What may need a change in 3.3:
+
+- **Blocks that were never closed.** `<div>{{#if a}}…</div>` without its `{{/if}}` used to build. Now it is an error that points at the block. Add the missing tag right before the element's closing tag, and the page renders as it did.
+- **Misspelt fields of props.** With `post: { title: string }` in `props`, `{{ post.titel }}` is now a type error. So is a prop that can be `null` outside the `{{#if}}` that checks it.
+- **Pages that read files, on Rust and Go.** Page code now renders in a sandbox. If a page reads `content/` while it renders, set `TYLIX_RENDER_ALLOW_READ=content`. See [The render sandbox](/docs/security#the-render-sandbox).
+- **"Remember me".** The checkbox on the `.tyx` login page did nothing. New apps send it. In yours, let `login` in `app/capabilities/Auth.tyx` take a third value, `remember`, send it to `/api/login`, and pass `this.remember` in `app/pages/Login.tyx`. See [Remember me](/docs/js/authentication#remember-me).
+- **Angular forms.** Remove `[readonly]="!hydrated()"` from the starter's fields. Text typed before the page is ready is kept now.
+
+What may need a change in 3.3.1:
+
+- **A permission check that asks for nothing** stops the app at startup, such as `permissions.middleware({ roles: "admin" })`. The key is `role`. Before, it let every signed-in user in.
+- **`trustProxy` in `@tylix/auth`**, if you set it yourself: `true` takes the last address in `X-Forwarded-For`. Behind several proxies of your own, give their number, `2` for Cloudflare in front of nginx. Apps on Tylix's own server use `TRUST_PROXY` and need nothing.
+- **MongoDB.** `find()`, `update()`, `delete()` and `updateWhere()` compare with the value you pass. Instead of `{ $gt: 18 }`, write `where("age", ">", 18)`.
+- **Excel files with very wide, almost empty rows** are refused. Raise `maxCells` for files you trust. It now counts the cells of `.csv` files too.
+
+In a Rust app, take the crates by version instead of from `main` in `server/Cargo.toml`, run `cargo update` in `server/` and deploy again. `npx tylix doctor` says which version belongs to your packages:
+
+```toml title="server/Cargo.toml"
+[dependencies]
+tylix = { git = "https://github.com/tylixjs/tylix", tag = "v3.3.1" }
+
+[build-dependencies]
+tylix-pages = { git = "https://github.com/tylixjs/tylix", tag = "v3.3.1" }
+```
+
+In a Go app, run `go get go.tylix.dev@main` in `server/` and deploy again.
+
+New and worth a look: [two-factor sign-in](/docs/js/authentication#two-factor), [file uploads](/docs/uploads), [tracing](/docs/monitoring#traces), [read replicas](/docs/js/database#read-replicas) and an [OpenAPI document](/docs/js/typed-api-client#openapi) of your API.
+
 ## From 3.1 to 3.2
 
 ```bash

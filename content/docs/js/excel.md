@@ -148,7 +148,11 @@ for await (const row of readRows("import.xlsx")) await importRow(row);
 
 ### Files from users
 
-A small upload can unzip to gigabytes. Reading stops at 100 MB per part, 200 MB in all and 5,000,000 cells, with a message naming the limit. `maxPartBytes`, `maxBytes` and `maxCells` raise them. A URL loads from [public addresses only](/docs/js/pdf#files-and-urls).
+A small upload can unzip to gigabytes. Reading stops at 100 MB per part, 200 MB in all and 5,000,000 cells, with a message naming the limit. `maxPartBytes`, `maxBytes` and `maxCells` change them.
+
+Since 3.3.1 `maxCells` also counts the cells of a `.csv`, and covers rows that are far wider than what they hold, such as thousands of short rows and one cell in the last column. Raise a limit only for files you trust: `fromXlsx(bytes, { maxCells: 20_000_000 })`. `readRows()` doesn't keep the sheet, so its limit is `maxSheetBytes`, 2 GB.
+
+For files from users, check the size of the [upload](/docs/uploads) first, and choose limits that fit your server's memory. A URL loads from [public addresses only](/docs/js/pdf#files-and-urls).
 
 ## CSV
 

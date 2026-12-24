@@ -15,20 +15,20 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@tylix/auth": "^2.1.1",
-    "@tylix/cli": "^2.1.1",
-    "@tylix/compiler": "^2.1.1",
-    "@tylix/core": "^2.1.1",
-    "@tylix/excel": "^2.1.1",
-    "@tylix/generator": "^2.1.1",
-    "@tylix/mail": "^2.1.1",
-    "@tylix/orm": "^2.1.1",
-    "@tylix/pdf": "^2.1.1",
-    "@tylix/pwa": "^2.1.1",
-    "@tylix/shared": "^2.1.1",
+    "@tylix/auth": "^3.3.1",
+    "@tylix/cli": "^3.3.1",
+    "@tylix/compiler": "^3.3.1",
+    "@tylix/core": "^3.3.1",
+    "@tylix/excel": "^3.3.1",
+    "@tylix/generator": "^3.3.1",
+    "@tylix/mail": "^3.3.1",
+    "@tylix/orm": "^3.3.1",
+    "@tylix/pdf": "^3.3.1",
+    "@tylix/pwa": "^3.3.1",
+    "@tylix/shared": "^3.3.1",
     "marked": "^15.0.12",
     "shiki": "^3.23.0",
-    "tylix-icons": "^2.4.0"
+    "tylix-icons": "^3.3.1"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

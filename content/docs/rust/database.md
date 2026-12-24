@@ -44,6 +44,16 @@ let deleted = db.table("posts").where_eq("status", "spam").delete().await?;
 
 `row! { "column" => value, ... }` builds a row from anything serde can serialise. `from_row::<T>(row)` turns a `Row` into a struct.
 
+### Read replicas
+
+With `DATABASE_REPLICA_HOSTS=db2,db3:5433` in `.env`, `replica()` reads from one of them:
+
+```rust
+let posts: Vec<Post> = ctx.db()?.replica().table("posts").limit(20).get_as().await?;
+```
+
+See [Read replicas](/docs/js/database#read-replicas) for what happens when one is down.
+
 ### Raw SQL
 
 ```rust

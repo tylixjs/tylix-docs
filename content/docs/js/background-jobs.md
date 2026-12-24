@@ -50,6 +50,14 @@ npx tylix queue:flush         # delete failed jobs
 
 Workers claim each job atomically, so several workers never run the same job.
 
+One worker runs one job at a time. Jobs that mostly wait, for a mail server or another API, can run side by side:
+
+```bash
+npx tylix queue:work --concurrency 10
+```
+
+`QUEUE_CONCURRENCY=10` in `.env` does the same, on Node, Rust and Go. Jobs that calculate a lot, such as large PDFs, gain nothing from it on Node: start more workers instead.
+
 ## Scheduled tasks
 
 Tasks live in `app/schedule.ts` and run under `npx tylix schedule:work`:

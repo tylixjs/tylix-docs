@@ -40,10 +40,16 @@ POST   /api/auth/passkeys
 DELETE /api/auth/passkeys/:id
 POST   /api/auth/passkey/options
 POST   /api/auth/passkey/login
+GET    /api/auth/two-factor                   is it on?
+POST   /api/auth/two-factor                   { password }: a secret and its QR code
+POST   /api/auth/two-factor/confirm           { code }: turns it on
+POST   /api/auth/two-factor/recovery-codes    { code }: new recovery codes
+POST   /api/auth/two-factor/disable           { code }
+POST   /api/auth/two-factor/challenge         { code }: the second step of a sign-in
 ```
 
 > [!NOTE]
-> Passkeys, sign-in links, OpenID Connect, Apple and recent activity are new in 3.2 and need two new tables. In an app that already has authentication, run `npx tylix make:auth` and `npx tylix migrate`. `make:auth` writes the controller again, so commit first and put your own changes back.
+> [Two-factor sign-in](#two-factor) is new in 3.3. Passkeys, sign-in links, OpenID Connect, Apple and recent activity are new in 3.2. They need new tables. In an app that already has authentication, run `npx tylix make:auth` and `npx tylix migrate`. `make:auth` writes the controller again, so commit first and put your own changes back.
 
 ## Sessions
 
@@ -51,6 +57,17 @@ POST   /api/auth/passkey/login
 - `httpOnly` cookies with `__Host-` and `__Secure-` prefixes on HTTPS, and a refresh cookie scoped to the auth routes.
 - Sessions stay in sync across tabs and survive server rendering.
 - Logout, "sign out everywhere" and password resets take effect **immediately**.
+
+### Remember me
+
+With "Remember me" ticked, a session lasts 30 days. Unticked, it ends when the browser is closed. New apps have the checkbox for passwords and passkeys, in every frontend. On a page of your own:
+
+```ts
+await auth.login(email, password, { remember });
+await client.signInWithPasskey({ remember }); // from createAuthClient()
+```
+
+Without the option people are remembered. That is how apps made before 3.3 behave until you add the checkbox.
 
 ### Token theft detection
 
@@ -181,7 +198,58 @@ onMount
 
 ## Two-factor
 
-`@tylix/auth` includes TOTP (RFC 6238) with replay protection and hashed recovery codes. Store the secret sealed, and remember the last step used so a code can't be replayed:
+People can protect their account with a code from an authenticator app, such as Google Authenticator or 1Password. A new app has all of it: "Two-factor sign-in" on the dashboard, with a QR code and recovery codes, and the question for a code on the login page. It works in every frontend, and on Node, Rust and Go.
+
+- A password, a [sign-in link](#sign-in-links) and [social sign-in](#social-sign-in) then ask for a code as well. A [passkey](#passkeys) doesn't: it is two factors already.
+- Each code works once. Five wrong codes in 15 minutes lock the step.
+- Every change is mailed to the owner and is in their [recent activity](#recent-activity).
+- The authenticator app shows `APP_NAME`, or your host name when it isn't set.
+
+In an app made before 3.3, add the table first. Until it exists, two-factor is off:
+
+```bash
+npx tylix make:auth && npx tylix migrate
+```
+
+`make:auth` writes the controller again, so commit first and put your own changes back.
+
+### Asking for the code
+
+With two-factor on, `login()` answers `{ twoFactor: true }` and nobody is signed in yet. Ask for the code, then finish:
+
+```ts
+const result = await auth.login(email, password);
+
+if (result.ok && result.data.twoFactor) {
+  // show a field for the code, then:
+  await auth.loginWithCode(code); // from the app, or a recovery code
+}
+```
+
+This is the `auth` of React, Vue, Svelte and Angular apps. After a sign-in link or a provider, the visitor comes back to the login page, which asks for the code.
+
+### Turning it on from a page of your own
+
+```ts
+import { createAuthClient } from "@tylix/auth/client";
+
+const auth = createAuthClient();
+
+const { qr, secret } = await auth.startTwoFactor(password); // nothing changes yet
+// <svg viewBox="0 0 {qr.size} {qr.size}"><path d="{qr.path}" /></svg>, black on white
+
+const recoveryCodes = await auth.confirmTwoFactor(code); // on from here. Show these once
+
+await auth.twoFactor();            // { enabled, confirmedAt, recoveryCodesLeft }
+await auth.newRecoveryCodes(code); // the earlier ones stop working
+await auth.disableTwoFactor(code);
+```
+
+`finishSignIn(code)` is `loginWithCode()` for this client. Show `secret` as text too, for people who can't scan the code.
+
+### The functions behind it
+
+For a flow of your own, or outside Tylix, `@tylix/auth` has the parts: TOTP (RFC 6238) with replay protection, and hashed recovery codes. Store the secret sealed, and remember the last step used so a code can't be replayed:
 
 ```ts
 import { generateTotpSecret, totpUri, verifyTotp, generateRecoveryCodes } from "@tylix/auth";
@@ -196,3 +264,5 @@ const { codes, hashes } = await generateRecoveryCodes(); // show codes once, sto
 ## Outside Tylix
 
 The engine is [`@tylix/auth`](/auth), which works in **any** framework: Next.js, Nuxt, SvelteKit, Remix, Astro, Hono, Express, Fastify and Koa, on Node, Bun, Deno, Cloudflare Workers and the edge. It also does TOTP two-factor with recovery codes.
+
+Behind a proxy, set `trustProxy` in `createAuth()` so that limits and activity see the visitor's address: `true` for one proxy of your own, or how many there are (`2` for Cloudflare in front of nginx). Without a proxy leave it off, since anybody can send that header. On Tylix's own server, `TRUST_PROXY=true` is all you need.

@@ -55,7 +55,7 @@ AUTH_SECRET=...32+ random characters...
 PORT=3000
 TRUST_PROXY=true
 CHANNELS_PORT=6001
-MAX_BODY_BYTES=4194304
+MAX_BODY_BYTES=1048576
 ```
 
 `TRUST_PROXY=true` makes the app believe nginx's `X-Forwarded-For` and `X-Forwarded-Proto`, so it sees the visitor's IP (for rate limits and logs) and knows the request was `https` (for secure cookies). Set it only when nginx is the only way in: keep port 3000 closed to the outside.
@@ -106,7 +106,8 @@ server {
     ssl_certificate     /etc/letsencrypt/live/example.com/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/example.com/privkey.pem;
 
-    # A little above MAX_BODY_BYTES, so the app answers 413 itself.
+    # Above MAX_BODY_BYTES and the largest upload a route takes, so the app
+    # answers 413 itself.
     client_max_body_size 5m;
 
     location / {
@@ -287,7 +288,7 @@ npx tylix doctor                            # every setting and where it came fr
 | `502 Bad Gateway` | The app isn't running on port 3000: `systemctl status my-app` and `journalctl -u my-app -n 50` |
 | Logged out on every page, or login doesn't stick | `TRUST_PROXY` isn't `true`, so the app doesn't know the request was `https`, or `APP_URL` doesn't match the address in the browser |
 | Every visitor has the same IP in the logs and rate limits | `TRUST_PROXY=true` is missing, or nginx doesn't send `X-Forwarded-For` |
-| `413 Request Entity Too Large` from nginx (an HTML page, not JSON) | Raise `client_max_body_size` above `MAX_BODY_BYTES` |
+| `413 Request Entity Too Large` from nginx (an HTML page, not JSON) | Raise `client_max_body_size` above `MAX_BODY_BYTES`, and above the largest [upload](/docs/uploads) your routes take |
 | Writes from the browser answer `403` | The page's origin isn't `APP_URL`. Fix `APP_URL`, or add the other origin to `TRUSTED_ORIGINS` |
 | Another site or subdomain can't show your images | Set `CROSS_ORIGIN_RESOURCE_POLICY` to `same-site` or `cross-origin` ([Security](/docs/security#response-headers)) |
 | Channels connect on the server but not from browsers | See the troubleshooting table in [Channels](/docs/js/channels#troubleshooting) |

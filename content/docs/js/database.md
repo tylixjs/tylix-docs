@@ -73,6 +73,12 @@ const page = await Post.paginate({ page: 2, limit: 20, where: { user_id: 1 } });
 const claimed = await Job.updateWhere({ id, status: "pending" }, { status: "processing" }); // 1 or 0
 ```
 
+### Values are compared, nothing else
+
+On every driver, `find()`, `where()`, `update()`, `delete()` and `updateWhere()` compare with the value you pass. An object from a JSON body such as `{ "$gt": 0 }` is never read as an operator, also on MongoDB (since 3.3.1). For a comparison, name the operator: `where("age", ">", 18)`.
+
+Still check the types of what a request sends with [`validated()`](/docs/js/validation).
+
 ## Relations
 
 Declare how models belong together, and load related rows with one query per relation instead of one per row:
@@ -141,6 +147,24 @@ const results = await Post.search("tylix");
 npx tylix make:trait HasSlug
 ```
 
+## Read replicas
+
+List the replicas in `.env`, and wrap the reads that may be a moment behind, such as a list, a report or a search:
+
+```dotenv title=".env"
+DATABASE_REPLICA_HOSTS=db2,db3:5433
+```
+
+```ts
+import { replica } from "@tylix/orm";
+
+const posts = await replica(() => Post.query().latest().limit(20).get());
+```
+
+Everything `replica()` runs reads from the replicas in turn. One that can't be reached rests for 10 seconds. With none left, or none listed, the database itself answers, so the same code works on your computer. Only read inside it: with replicas, writes fail. Inside a transaction, reads stay in the transaction.
+
+Works on PostgreSQL, CockroachDB, MySQL and MariaDB. In Rust it is `db.replica()`, in Go `db.Replica()`.
+
 ## Query timing
 
 ```ts
@@ -151,7 +175,9 @@ onQuery(({ driver, sql, durationMs }) => {
 });
 ```
 
-The CLI uses this for slow-query warnings (`SLOW_QUERY_MS`) and metrics. Nothing is timed while no one listens.
+The CLI uses this for slow-query warnings (`SLOW_QUERY_MS`) and [metrics](/docs/monitoring). Nothing is timed while no one listens.
+
+To stop a statement that takes too long, set `DATABASE_QUERY_TIMEOUT_MS=10000`. The database ends it after 10 seconds.
 
 ## Exploring data
 

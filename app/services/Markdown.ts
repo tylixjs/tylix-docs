@@ -327,7 +327,8 @@ export async function renderMarkdown(source: string, opts: { anchors?: boolean }
             },
 
             codespan({ text }: Tokens.Codespan) {
-                return `<code>${text}</code>`;
+                // marked gives the text as written: `<script>` would end the page.
+                return `<code>${escapeHtml(text)}</code>`;
             },
 
             blockquote(this: any, { tokens }: Tokens.Blockquote) {

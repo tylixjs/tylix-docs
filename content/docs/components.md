@@ -53,6 +53,17 @@ Props are declared with a type and passed as attributes. A static attribute is a
 <Avatar name="Ada" size="{{ 48 }}" user="{{ Auth.user }}" />
 ```
 
+A type can be as exact as you like, and it is checked in the script and in the template:
+
+```tyx
+props
+  post: { title: string, author: string | null }
+  tags: array<{ label: string }>
+  rows: array
+```
+
+`{{ post.titel }}` is then an error in the editor, `npx tylix dev` and `npx tylix check`. `array` alone is a list of anything, and `Object` is any object.
+
 ## Cleaning up
 
 A component inside an `{{#if}}` or an `{{#each}}` row is removed when the condition turns false or its item leaves the list. Anything its `onMount` started keeps running unless you stop it: return a function from `onMount`, or put the code in `onDestroy`.

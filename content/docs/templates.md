@@ -34,6 +34,8 @@ Both are there in every template. Without either, `npx tylix check` and the edit
 {{/if}}
 ```
 
+Close every block you open. A missing `{{/if}}`, `{{/each}}` or `{{/key}}` is an error that points at the block.
+
 ## Lists
 
 ```tyx

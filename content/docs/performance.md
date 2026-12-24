@@ -4,7 +4,7 @@ description: Keep rendered pages on the server, prerender the ones that never ch
 ---
 
 > [!NOTE]
-> The page cache, prerendering, page ETags, load shedding and draining are new in 3.2.
+> The page cache, prerendering, page ETags, load shedding and draining are new in 3.2. To see where the time goes, use [traces](/docs/monitoring#traces).
 
 ## Pages rendered once
 
@@ -25,6 +25,7 @@ The first request renders the page. For 30 seconds it is answered from the app's
 
 - **Kept pages are rendered as nobody:** no cookies, no login, one per language. A request with a login is always rendered for its visitor. If your pages differ by a cookie of your own, don't put a rule on them.
 - **A new build never answers an old page.** After a change in your data, drop pages yourself: `cache.clear("page:/posts")` clears `/posts` and everything below it.
+- Each process keeps at most 256 MB of pages (since 3.3.1), so made-up query strings can't fill its memory.
 - `Cache-Status` in the answer says `hit` or `fwd=miss`.
 - `control: "public, max-age=60"` in the rule sets `Cache-Control` for browsers and CDNs. Without it they ask every time.
 
@@ -50,6 +51,12 @@ One page with 100 rows, in requests per second on a 2-core laptop:
 | Node | 56 | 3,684 | 6,687 |
 | Rust | 101 | 10,152 | 12,348 |
 | Go | 83 | 4,138 | 10,798 |
+
+### Pages that are rendered each time
+
+Since 3.3 a `.tyx` page is rendered once per visit instead of twice, unless one of its components loads data of its own or it uses a capability. A list of 100 rows takes 10 ms instead of 20, and one of 1,000 rows 88 ms instead of 181.
+
+In React, Vue, Svelte and Angular apps on the Tylix router, the server remembers which API routes a page asked for last time, never the answers, and asks for them all at once the next time. Loads that wait for each other then take as long as the slowest one.
 
 ## What is sent only once
 
@@ -98,6 +105,8 @@ Behind Kubernetes or a load balancer that polls `/ready` every 5 seconds, `SHUTD
 - `npx tylix start --workers auto` runs one Node process per core. Rust and Go use every core with one.
 - The store (`STORE_DRIVER`) shares the cache, rate limits and channel messages. `database` is the default; use `redis` when there are many workers or many messages.
 - On PostgreSQL, processes hear of new [channel](/docs/js/channels) messages at once (`LISTEN/NOTIFY`) instead of asking for them. Behind PgBouncer in transaction mode they ask, as on other databases.
+- [Read replicas](/docs/js/database#read-replicas) take reads off the database: `DATABASE_REPLICA_HOSTS` and `replica()`.
+- `npx tylix queue:work --concurrency 10` runs that many [jobs](/docs/js/background-jobs#running-workers) at the same time.
 - `DATABASE_POOL_MAX` limits each process's connections. Workers × pool must stay below your database's limit.
 
 ## How much JavaScript a page loads

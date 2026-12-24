@@ -146,4 +146,6 @@ The Rust and Go backends render pages with Node, in a pool of worker processes t
 | `TYLIX_RENDER_MAX_RENDERS` | `10000` | Renders before a worker is replaced |
 | `TYLIX_RENDER_MAX_RSS` | none | Memory above which a worker is replaced, e.g. `512M` |
 
+Pages render in a [sandbox](/docs/security#the-render-sandbox) there. A page that reads files of the app while it renders, such as `content/`, needs `TYLIX_RENDER_ALLOW_READ=content`.
+
 The workers need `node_modules` on the server, with the same `@tylix/compiler` version that built the pages. If no worker is ready, pages are sent plain and still work. `tylix doctor` checks Node, the build and the worker.

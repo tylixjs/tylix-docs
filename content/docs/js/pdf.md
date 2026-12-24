@@ -173,7 +173,10 @@ An image or font URL can come from a user, for example an `<img>` in `html`. On 
 - only public addresses load, checked again after every redirect. `localhost`, your internal network and cloud metadata are refused;
 - a download is at most 20 MB and takes at most 15 seconds;
 - `<img>` in `html` doesn't read files on the server, unless you set `htmlFiles: true`;
-- images over 50 million pixels are refused (`maxImagePixels`).
+- images over 50 million pixels are refused (`maxImagePixels`);
+- an SVG, or a PDF whose pages you copy, is refused when it would take far more work than its size explains (since 3.3.1).
+
+The work still grows with the input. Limit the size of what users send, and make long documents in a [job](/docs/js/background-jobs).
 
 ```js
 createPdf({ remote: { hosts: ["cdn.example.com", "*.acme.dev"] }, content }); // only these hosts

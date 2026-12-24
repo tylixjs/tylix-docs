@@ -43,3 +43,17 @@ first := comments[db.KeyOf(posts[0].ID)] // []Comment
 ```
 
 Also: `FirstOrCreate`, `UpdateOrCreate`, `UpdateWhere`, `BelongsTo`, `HasMany`, `WithTrashed`, `Restore`, `ForceDelete`, and `db.Decode[T](row)`. Queries slower than `SLOW_QUERY_MS` (200 ms) are logged. Migrations stay in `database/migrations`: `npx tylix make:migration` and `npx tylix migrate`, as for Node.
+
+### Read replicas
+
+With `DATABASE_REPLICA_HOSTS=db2,db3:5433` in `.env`, `Replica()` reads from one of them:
+
+```go
+rows, err := c.DB().Replica().Table("posts").OrderBy("created_at", db.Desc).Get(c.Context())
+```
+
+See [Read replicas](/docs/js/database#read-replicas) for what happens when one is down.
+
+### Prepared statements
+
+A query that a connection sees twice is prepared, on PostgreSQL, CockroachDB, MySQL and MariaDB. A join took 0.26 ms instead of 1.2 ms. There is nothing to turn on. Behind a pooler that can't keep prepared statements, such as PgBouncer before 1.21, it turns itself off with a warning. `DATABASE_PREPARE=false` turns it off yourself.

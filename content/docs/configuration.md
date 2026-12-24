@@ -59,7 +59,8 @@ export default defineConfig({
 | `APP_DEBUG` | `false` | Shows error details in responses. Never turn it on in production |
 | `AUTO_PORT` | `false` | Move to the next free port when `PORT` is taken |
 | `TRUST_PROXY` | `false` | Only behind a reverse proxy you control |
-| `MAX_BODY_BYTES` | `4194304` | Largest request body (bigger requests get a 413) |
+| `MAX_BODY_BYTES` | `1048576` | Largest request body (bigger requests get a 413). [Uploads](/docs/uploads) have their own limits |
+| `BODY_TIMEOUT_MS` | `60000` | Longest time a request body may take to arrive (then a 408) |
 | `MAX_HEADER_BYTES` | `16384` | Largest request line and headers together (then a 431) |
 | `KEEP_ALIVE_TIMEOUT_MS` | `65000` | Close a connection idle this long. Keep it above your proxy's |
 
@@ -72,6 +73,9 @@ export default defineConfig({
 | `DATABASE_USER`, `DATABASE_PASSWORD` | Credentials |
 | `DATABASE_URL`, `DATABASE_SSL=true` | Connect PostgreSQL or CockroachDB to a hosted cluster |
 | `DATABASE_POOL_MAX` | The most connections each process opens |
+| `DATABASE_REPLICA_HOSTS` | [Read replicas](/docs/js/database#read-replicas): `db2,db3:5433` |
+| `DATABASE_QUERY_TIMEOUT_MS` | The database stops a statement that runs longer. Off by default |
+| `DATABASE_PREPARE=false` | Go: no [prepared statements](/docs/go/database#prepared-statements) |
 | `TYLIX_DB_READ_ONLY=1` | Start the server with a connection that [refuses writes](/docs/security#a-database-that-cant-be-changed) |
 | `TINKER_DATABASE_URL` | The database [Tinker](/docs/tinker) opens instead |
 
@@ -100,6 +104,14 @@ export default defineConfig({
 | `APPLE_CLIENT_ID`, `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` | [Apple](/docs/js/authentication#apple) |
 | `PASSKEY_RP_ID` | The host name [passkeys](/docs/js/authentication#passkeys) belong to. Default: the one in `APP_URL` |
 
+### Files
+
+| Variable | Default | |
+| --- | --- | --- |
+| `STORAGE_DRIVER` | `local` | `local`, or `s3` for a bucket |
+| `STORAGE_PATH`, `STORAGE_URL` | `public/uploads`, `/uploads` | Where uploaded files are kept and served |
+| `S3_BUCKET`, `S3_REGION`, `S3_ENDPOINT`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | | The bucket. See [File uploads](/docs/uploads#where-files-go) |
+
 ### Scaling and observability
 
 | Variable | Default | |
@@ -109,7 +121,10 @@ export default defineConfig({
 | `REDIS_URL` | | When `STORE_DRIVER=redis` |
 | `LOG_LEVEL`, `LOG_FORMAT` | `info`, auto | `json` in production, `pretty` in development |
 | `SLOW_REQUEST_MS` / `SLOW_QUERY_MS` | `1000` / `200` | Log a warning above these. `0` turns it off |
-| `METRICS`, `METRICS_TOKEN` | `false` | Prometheus at `/metrics` |
+| `METRICS`, `METRICS_TOKEN` | `false` | [Prometheus](/docs/monitoring#metrics) at `/metrics` |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | | Send [traces](/docs/monitoring#traces) to this collector |
+| `OTEL_SERVICE_NAME`, `OTEL_EXPORTER_OTLP_HEADERS`, `OTEL_TRACES_SAMPLER_ARG` | | The app's name in traces, headers for the collector, and which part of the requests |
+| `QUEUE_CONCURRENCY` | `1` | Jobs one `queue:work` runs at the same time |
 | `MAX_IN_FLIGHT` | `0` (no limit) | Requests answered at once, per process. Over it: 503 |
 | `SHED_LOOP_DELAY_MS` | `1000` in production | Node: refuse requests while the event loop is this far behind. `0` turns it off |
 | `SHUTDOWN_DELAY_MS` | `0` | Keep accepting requests this long after SIGTERM |
@@ -129,6 +144,8 @@ For `.tyx` pages with `ssr: true` on any backend, and React, Vue, Svelte and Ang
 | `TYLIX_RENDER_MAX_RENDERS` | `10000` | Renders before a worker is recycled |
 | `TYLIX_RENDER_MAX_RSS` | off | Memory before a worker is recycled: `512M`, `1G` |
 | `TYLIX_NODE` | `node` on the `PATH` | The Node binary for render workers and the documents worker |
+| `TYLIX_RENDER_ALLOW_READ` | | More files and folders pages may read while they render. See [The render sandbox](/docs/security#the-render-sandbox) |
+| `TYLIX_RENDER_PERMISSIONS` | on | `off`: no sandbox |
 
 ### Mail
 

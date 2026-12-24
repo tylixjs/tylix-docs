@@ -63,9 +63,18 @@ export class InvoiceController {
 | --- | --- |
 | `req.params` | Path parameters (`:id`) |
 | `req.query` | Query string |
-| `req.body` | Parsed JSON body |
+| `req.body` | Parsed JSON body, or the text fields of a form with files |
+| `req.file("cover")`, `req.files` | Uploaded files, on routes with [`upload()`](/docs/uploads) |
 | `req.user` | `{ userId, … }` on protected routes |
 | `req.id` | The request id, also sent as `X-Request-Id` |
+
+## Files
+
+```ts
+router.post("/api/covers", upload({ maxBytes: "2mb", types: ["image/png", "image/jpeg"] }), store);
+```
+
+See [File uploads](/docs/uploads).
 
 ## What every response gets
 

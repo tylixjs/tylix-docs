@@ -31,8 +31,8 @@ template
       <div class="relative tx-container pt-16 sm:pt-24 pb-20 sm:pb-24 grid lg:grid-cols-12 gap-14 lg:gap-10 items-center">
         <div class="lg:col-span-5">
           <a href="/whats-new" class="inline-flex items-center gap-2 h-8 pl-1.5 pr-3 rounded-full border border-line bg-canvas text-[13px] text-soft hover:border-line-strong transition-colors">
-            <span class="tx-badge h-5 border-0 bg-brand-soft text-brand dark:text-link">3.2</span>
-            Passkeys, faster pages &amp; a safer Tinker
+            <span class="tx-badge h-5 border-0 bg-brand-soft text-brand dark:text-link">3.3</span>
+            Two-factor, uploads &amp; tracing
             <IconArrowRight class="w-3.5 h-3.5 text-faint" />
           </a>
 

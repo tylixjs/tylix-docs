@@ -56,7 +56,7 @@ template
           </p>
           <div class="mt-9 flex flex-wrap items-center gap-3">
             <a href="/docs/js/permissions" class="tx-btn tx-btn-primary">Read the docs <IconArrowRight class="w-4 h-4" /></a>
-            <a href="https://github.com/Mbiyrukzz/tylix/tree/main/packages/permissions" class="tx-btn tx-btn-outline" target="_blank" rel="noopener noreferrer">Source</a>
+            <a href="https://github.com/tylixjs/tylix/tree/main/packages/permissions" class="tx-btn tx-btn-outline" target="_blank" rel="noopener noreferrer">Source</a>
           </div>
           <div class="mt-6">
             <CopyCommand command="npm install @tylix/permissions" />

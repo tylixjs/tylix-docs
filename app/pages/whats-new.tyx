@@ -7,10 +7,26 @@ title "What's new in Tylix 3"
 
 state
   latestTabs: [
+    { key: "new-33-upload", label: "app/routes/web.ts" },
+    { key: "new-33-env", label: ".env" },
+    { key: "new-33-upgrade", label: "terminal" }
+  ]
+  latestPoints: [
+    { title: "Two-factor sign-in", text: "Codes from an authenticator app, with recovery codes, in every starter and on every backend. A passkey needs no code.", href: "/docs/js/authentication#two-factor" },
+    { title: "File uploads", text: "A route says which files it takes. They go to disk as they arrive, are checked by their bytes, and are kept on disk or in an S3 bucket.", href: "/docs/uploads" },
+    { title: "Tracing", text: "OpenTelemetry on Node, Rust and Go: a request, its page, its statements and its jobs in one trace. /metrics is the same on all three.", href: "/docs/monitoring" },
+    { title: "OpenAPI", text: "tylix api:docs writes an OpenAPI 3.1 document from the same routes and types as the typed client.", href: "/docs/js/typed-api-client#openapi" },
+    { title: "Pages in half the time", text: "A .tyx page is rendered once per visit, not twice. 1,000 rows take 88 ms instead of 181.", href: "/docs/performance#pages-that-are-rendered-each-time" },
+    { title: "Read replicas", text: "Wrap the reads that may be a moment behind in replica(). If no replica answers, the database does.", href: "/docs/js/database#read-replicas" },
+    { title: "A sandbox for pages", text: "On Rust and Go, page code can't read .env or the database file, write files or start programs.", href: "/docs/security#the-render-sandbox" },
+    { title: "Mistakes found earlier", text: "Misspelt fields of props, blocks that were never closed, and components that don't exist show in the editor and in tylix check.", href: "/docs/cli#tylix-check" },
+    { title: "An editor that knows your app", text: "Typed completion, references, rename and a formatter for .tyx. API calls lead to the route that answers them, also in Rust and Go.", href: "/docs/editor-and-devtools#vs-code" }
+  ]
+  previousTabs: [
     { key: "new-32", label: "tylix.config.ts" },
     { key: "new-32-upgrade", label: "terminal" }
   ]
-  latestPoints: [
+  previousPoints: [
     { title: "Pages rendered once", text: "A route rule keeps a rendered page on the server, and pages that are the same for everybody are rendered at build time.", href: "/docs/performance" },
     { title: "Safe under load", text: "A server with too much to do answers 503 at once instead of slowing down for everybody, and a restart lets open requests finish.", href: "/docs/performance#under-too-much-load" },
     { title: "Inline scripts blocked", text: "Pages carry no inline code of their own any more, so the default Content-Security-Policy can stop injected scripts.", href: "/docs/security" },
@@ -116,13 +132,14 @@ template
     <section class="relative overflow-hidden border-b border-line">
       <div class="tx-dots absolute inset-0 -z-0 opacity-70" aria-hidden="true"></div>
       <div class="relative tx-container pt-16 sm:pt-24 pb-20 max-w-3xl">
-        <p class="inline-flex items-center gap-2 font-mono text-[13px] text-muted"><IconSparkles class="w-4 h-4 text-brand dark:text-link" /> Release notes <span class="tx-badge h-5 border-0 bg-brand-soft text-brand dark:text-link">3.2</span></p>
+        <p class="inline-flex items-center gap-2 font-mono text-[13px] text-muted"><IconSparkles class="w-4 h-4 text-brand dark:text-link" /> Release notes <span class="tx-badge h-5 border-0 bg-brand-soft text-brand dark:text-link">3.3</span></p>
         <h1 class="tx-display mt-6 text-ink">What's new in Tylix 3</h1>
         <p class="tx-lead mt-6 max-w-[40rem]">
-          3.2 keeps rendered pages, blocks inline scripts, adds passkeys and makes Tinker safe on production. 3.0 gave every Tylix app one router, on Node, Rust and Go. Every @tylix package shares one version.
+          3.3 adds two-factor sign-in, file uploads, tracing and read replicas, and 3.3.1 fixes security problems. 3.2 brought passkeys and pages that are rendered once. 3.0 gave every Tylix app one router, on Node, Rust and Go. Every @tylix package shares one version.
         </p>
         <nav class="mt-9 flex flex-wrap items-center gap-2" aria-label="On this page">
-          <a href="#v3-2" class="tx-btn tx-btn-primary tx-btn-sm">3.2</a>
+          <a href="#v3-3" class="tx-btn tx-btn-primary tx-btn-sm">3.3</a>
+          <a href="#v3-2" class="tx-btn tx-btn-outline tx-btn-sm">3.2</a>
           <a href="#router" class="tx-btn tx-btn-outline tx-btn-sm">3.0: one router</a>
           <a href="#navigation" class="tx-btn tx-btn-outline tx-btn-sm">Navigation</a>
           <a href="#layouts" class="tx-btn tx-btn-outline tx-btn-sm">Layouts &amp; groups</a>
@@ -134,7 +151,34 @@ template
       </div>
     </section>
 
-    <section id="v3-2" class="border-b border-line bg-raised scroll-mt-20">
+    <section id="v3-3" class="border-b border-line bg-raised scroll-mt-20">
+      <div class="tx-container py-20 sm:py-24">
+        <div class="grid lg:grid-cols-12 gap-14 lg:gap-10 items-start">
+          <div class="lg:col-span-5">
+            <p class="tx-eyebrow inline-flex items-center gap-2"><IconSparkles class="w-4 h-4" /> Tylix 3.3</p>
+            <h2 class="tx-h2 mt-4 text-ink">Two-factor, uploads and traces, on every backend.</h2>
+            <p class="tx-lead mt-5">The same on Node, Rust and Go. <strong class="font-semibold text-ink">3.3.1 fixes security problems</strong> in most packages, some of which need no sign-in, so upgrade apps on any older version.</p>
+            <div class="mt-8 flex flex-wrap items-center gap-3">
+              <a href="/docs/upgrading#from-32-to-33" class="tx-btn tx-btn-ink tx-btn-sm">Upgrade to 3.3.1 <IconArrowRight class="w-4 h-4" /></a>
+              <a href="/docs/security#security-releases" class="tx-btn tx-btn-outline tx-btn-sm">What 3.3.1 fixes</a>
+            </div>
+          </div>
+          <div class="lg:col-span-7 min-w-0">
+            <SnippetWindow tabs="{{ latestTabs }}" />
+          </div>
+        </div>
+        <div class="mt-12 grid md:grid-cols-3 gap-px bg-line border border-line rounded-xl overflow-hidden">
+{{#each p in latestPoints}}
+          <a href="{{ p.href }}" class="bg-canvas p-7 hover:bg-raised transition-colors">
+            <h3 class="text-[15px] font-semibold text-ink">{{ p.title }}</h3>
+            <p class="mt-2 text-sm leading-relaxed text-muted">{{ p.text }}</p>
+          </a>
+{{/each}}
+        </div>
+      </div>
+    </section>
+
+    <section id="v3-2" class="border-b border-line scroll-mt-20">
       <div class="tx-container py-20 sm:py-24">
         <div class="grid lg:grid-cols-12 gap-14 lg:gap-10 items-start">
           <div class="lg:col-span-5">
@@ -147,11 +191,11 @@ template
             </div>
           </div>
           <div class="lg:col-span-7 min-w-0">
-            <SnippetWindow tabs="{{ latestTabs }}" />
+            <SnippetWindow tabs="{{ previousTabs }}" />
           </div>
         </div>
         <div class="mt-12 grid md:grid-cols-3 gap-px bg-line border border-line rounded-xl overflow-hidden">
-{{#each p in latestPoints}}
+{{#each p in previousPoints}}
           <a href="{{ p.href }}" class="bg-canvas p-7 hover:bg-raised transition-colors">
             <h3 class="text-[15px] font-semibold text-ink">{{ p.title }}</h3>
             <p class="mt-2 text-sm leading-relaxed text-muted">{{ p.text }}</p>

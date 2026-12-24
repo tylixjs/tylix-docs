@@ -8,10 +8,16 @@ description: A VS Code extension and language server for .tyx, error pages and a
 Install **Tylix (.tyx)** (`tylix.tyx-language`) from the Extensions view. It adds:
 
 - Highlighting and snippets for `.tyx` files.
-- A language server with errors as you type, type checking, completion (members, capabilities, imported components), hover, go to definition and an outline.
+- A language server with errors as you type, type checking, hover, go to definition and an outline.
+- Completion that knows types: the members of any expression, also of a loop's items, and your capabilities and components, imported or not. A function shows its parameters while you type them.
+- Find references and rename, across files, and quick fixes.
+- API routes: `useApi("…")` and `load` complete your routes, and go to definition opens the route that answers, in Node, Rust and Go code.
+- Warnings for a name in a template that nothing declares, and for a component tag that no component has.
+- Formatting. It sets indentation and blank lines, and never joins or splits a line. `tylix.format.markup` chooses whether `{{#if}}` and `{{#each}}` tags are `nested` or `flush` with the margin; by default it follows the file.
+- Errors of a Rust or Go backend when you open or save one of its files. They stay off next to rust-analyzer or the Go extension; `tylix.diagnostics.backend` changes that.
 - Route IDs: inside `href("…")`, `navigateTo("…")`, `router.navigate("…")` and `{ to: "…" }`, it completes your pages' route IDs, or their paths after a `/`. Hover shows the route's path and file, and go to definition opens the page. An unknown ID says so on hover.
 - The **Tylix Dark** and **Tylix Light** color themes. The code on this site uses them.
-- A Tylix file icon and a folder icon theme for `pages`, `components`, `capabilities`, `controllers`, `models` and more.
+- A Tylix file icon, and an icon theme for files and folders: `pages`, `components`, `capabilities`, `controllers`, `models` and more, and those of 26 other languages and frameworks.
 
 ## Other editors
 

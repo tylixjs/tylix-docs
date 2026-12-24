@@ -44,6 +44,18 @@ test('every Markdown file is in a nav', async () => {
   }
 })
 
+// `<script>` in a sentence once ended the page there: it has to be text.
+test('a tag in inline code is shown as text, on every page', async () => {
+  for (const nav of await allNavs()) {
+    for (const { slug } of nav.sections.flatMap((s) => s.items)) {
+      const { html } = (await getDoc(slug))!
+      const inline = html.replace(/<pre[\s\S]*?<\/pre>/g, '')
+      for (const [, code] of inline.matchAll(/<code>([\s\S]*?)<\/code>/g)) assert.doesNotMatch(code, /</, slug)
+    }
+  }
+  assert.match((await getDoc('security'))!.html, /<code>&lt;script&gt;<\/code>/)
+})
+
 test('prev and next stay inside a framework', async () => {
   const doc = await getDoc('go/routes')
   assert.equal(doc?.prev?.slug.startsWith('go/'), true)

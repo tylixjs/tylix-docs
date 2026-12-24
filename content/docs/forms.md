@@ -134,6 +134,10 @@ export async function routes(router) {
 
 The rules travel through `app/types/api.rules.json`. `tylix dev` writes it when it starts and whenever the API changes, so pages follow without a restart, and `tylix build` brings it up to date before compiling pages. `tylix routes:types` writes it on demand. Commit it with `app/types/api.d.ts`. A form whose route isn't in the file, or has no rules, is a compile error that names the route.
 
+## Typing before the page is ready
+
+With [server rendering](/docs/server-rendering), a visitor on a slow connection can start typing before the page's scripts have run. What they typed or ticked is kept, and the caret stays where it was. This works for every form, also in React, Vue, Svelte and Angular apps on the Tylix router. You don't have to do anything for it.
+
 ## Everything a form has
 
 | Member | |

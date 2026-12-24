@@ -13,7 +13,7 @@ New apps from `create-tylix` already have the CLI. Run it with `npx tylix`, or t
 | `npx tylix build` | Production build: pages, TypeScript, the frontend bundle, and with a Rust or Go backend the release binary. Checks every `.tyx` file first |
 | `npx tylix start [--port 3000] [--workers N\|auto]` | Production server. With workers: one process per core sharing the port, replaced when one crashes. Rust and Go: runs the release binary (and its render workers, with SSR) |
 | `npx tylix test` | The app's tests with its backend's runner: `go test ./...` or `cargo test` on `server/`, then Node tests in `tests/` |
-| `npx tylix check` | Parse and typecheck every `.tyx` file; `go vet` or `cargo check` on `server/` with a Go or Rust backend |
+| `npx tylix check` | Parse and typecheck every `.tyx` file; `go vet` or `cargo check` on `server/` with a Go or Rust backend. `--backend` runs only that part |
 | `npx tylix export [--out dir]` | Static site: every page and its assets in `dist/static` |
 | `npx tylix doctor` | Check the project, settings (and where each comes from), database and frontend. With SSR on Rust or Go: Node, the manifest, a render worker and the binary's build |
 | `npx tylix tinker [--eval "..."] [--file script.js]` | A prompt with your models, services and routes. `--read-only`, `--safe` and `--production` keep your data safe. See [Tinker](/docs/tinker) |
@@ -43,7 +43,7 @@ Running servers notice within a second; nothing restarts. See [Maintenance mode]
 
 | Command | |
 | --- | --- |
-| `npx tylix queue:work` | Run queued jobs with retries and backoff. Stops gracefully on SIGTERM |
+| `npx tylix queue:work [--concurrency N]` | Run queued jobs with retries and backoff, N at the same time (default 1). Stops gracefully on SIGTERM |
 | `npx tylix queue:failed` · `queue:retry <id\|all>` · `queue:flush` | List, retry or delete failed jobs |
 | `npx tylix schedule:work` | Run `app/schedule` tasks |
 | `npx tylix channels:work` | WebSocket channel server. Relays `broadcast()` from the app |
@@ -66,6 +66,7 @@ Running servers notice within a second; nothing restarts. See [Maintenance mode]
 | `npx tylix make:permissions` | [Roles and permissions](/docs/js/permissions) |
 | `npx tylix make:pwa` | An [installable app](/docs/pwa) |
 | `npx tylix make:queue-retries` | The `available_at` column retries need (apps made before 2.0) |
+| `npx tylix make:queue-tracing` | The column that ties a job to the [trace](/docs/monitoring#traces) of its request (apps made before 3.3) |
 | `npx tylix field:add` · `field:remove` | Change a feature's fields with a migration |
 
 Fields take modifiers after their type: `slug:string:unique`, `status:string:index:required:default=draft`, `bio:text:nullable`.
@@ -81,6 +82,7 @@ Fields take modifiers after their type: `slug:string:unique`, `status:string:ind
 | `npx tylix routes:export [--out <file>]` | The routes as JSON. `--table` prints the pages as a `router.routes` table instead |
 | `npx tylix make:redirect <from> <to> [--status=301]` | Add a [redirect](/docs/routing#redirects) to tylix.config |
 | `npx tylix routes:types [--check]` | Write the [typed API client](/docs/js/typed-api-client) and the page types: `app/types/router.d.ts` for [.tyx pages](/docs/routing#linking-by-route-id), or the [hosted frontend's](/docs/frontends#typed-routes) on the Tylix router. `--check` fails CI when either is stale |
+| `npx tylix api:docs [--out <file>] [--check] [--stdout]` | Write `openapi.json`, an [OpenAPI document](/docs/js/typed-api-client#openapi) of your API. `--check` fails CI when it is out of date |
 | `npx tylix router:compat [--json]` | What changes, page by page, when the app moves to the Tylix router. See [moving to the Tylix router](#moving-to-the-tylix-router) |
 | `npx tylix upgrade [--write]` | Move a React, Vue, Svelte or Angular app's route list to folder pages |
 | `npx tylix plugins` | The plugins loaded and what each adds |
@@ -172,7 +174,13 @@ It also reports page route problems ([tylix routes](#tylix-routes)): a route ID 
 
 In a React, Vue, Svelte or Angular app on the Tylix router, it checks the route IDs written in `app/views`: one no page has, a page's params left out, or a search value its rules don't allow is an error ([typed routes](/docs/frontends#typed-routes)).
 
-`{{@html value}}` without `sanitizeHtml()` or `trusted()` is a warning, which doesn't fail the check. See [HTML in a page](/docs/security#html-in-a-page).
+Some things are warnings, which don't fail the check:
+
+- `{{@html value}}` without `sanitizeHtml()` or `trusted()`. See [HTML in a page](/docs/security#html-in-a-page);
+- a name in a template that nothing declares, such as `{{ usre.name }}`;
+- a component tag that no component has, such as `<StatCrad />`.
+
+The last two build, and show nothing in the browser.
 
 With [translations](/docs/translations), it also reports `t("...")` keys missing from the default locale, and warns about messages a locale lacks.
 

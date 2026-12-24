@@ -16,10 +16,11 @@ description: Sign-in, sessions, roles and permissions in a Rust app.
 | Email verification, sessions, change, forgot and reset password | As in [Authentication](/docs/js/authentication) |
 | Google, GitHub, OpenID Connect and Apple sign-in | With the same `.env` settings |
 | Passkeys, sign-in links and recent activity | As in [Authentication](/docs/js/authentication#passkeys) |
+| Two-factor sign-in with recovery codes | As in [Authentication](/docs/js/authentication#two-factor) |
 
 The access token lives `auth.tokenExpiresInSeconds` from `tylix.config` (15 minutes by default, at most an hour). The `.tyx` auth pages and `useAuth` work unchanged.
 
-Passkeys, sign-in links and activity need two tables: `npx tylix make:auth`, then `npx tylix migrate`. Until they exist, everything else works and one warning is logged.
+Two-factor sign-in, passkeys, sign-in links and activity need tables of their own: `npx tylix make:auth`, then `npx tylix migrate`. Until they exist, everything else works and one warning is logged.
 
 `on_auth_event` runs for every sign-in, failed attempt, password change and passkey, for alerts of your own:
 

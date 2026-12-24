@@ -61,6 +61,18 @@ pub fn app() -> tylix::App {
 }
 ```
 
+### The Tylix version
+
+`server/Cargo.toml` takes the crates at one release. They have the same version as the npm packages, so change both together:
+
+```toml title="server/Cargo.toml"
+tylix = { git = "https://github.com/tylixjs/tylix", tag = "v3.3.1" }
+```
+
+Apps made before 3.3 have `branch = "main"` there, which follows every change. Write the tag instead, also for `tylix-pages`. `npx tylix doctor` says which one belongs to your packages.
+
+### Apps made before 2.5
+
 Apps made before Tylix 2.5 build the `App` inside `main` and end with `.run();`. That still works; move the chain into `fn app()` to write tests.
 
 | `App` method | |
