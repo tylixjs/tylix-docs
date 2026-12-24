@@ -109,6 +109,10 @@ action
 init
   async {
     document.addEventListener("keydown", (event) => {
+      // A browser that fills in a saved login sends a keydown without a key.
+      if not event.key {
+        return null
+      }
       const key = event.key.toLowerCase()
       const typing = event.target.closest("input, textarea, select, [contenteditable]")
       if (event.metaKey or event.ctrlKey) and key is "k" {
