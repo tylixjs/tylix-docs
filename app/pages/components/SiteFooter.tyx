@@ -38,8 +38,8 @@ computed
       {
         title: "Community",
         links: [
+          { label: "Forum", href: "/forum" },
           { label: "GitHub", href: "https://github.com/tylixjs" },
-          { label: "Discord", href: "https://discord.gg/tylix" },
           { label: "Contributing", href: "/docs/contributing" }
         ]
       },

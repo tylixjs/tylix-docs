@@ -1,0 +1,62 @@
+component OAuthButtons
+
+// "Continue with GitHub / Google", for the providers with keys in .env. Each
+// button is a link to the server, which sends the browser to the provider and
+// back. A sign-in that failed comes back as /login?error=<code>.
+
+import { IconGithub } from "tylix-icons"
+
+props
+  returnTo: string
+
+state
+  providers: []
+  error: ""
+
+action
+  messageFor(code) {
+    const messages: Record<string, string> = {
+      oauth_cancelled: "Sign-in was cancelled.",
+      oauth_failed: "Could not sign you in with that provider. Try again.",
+      oauth_unavailable: "That sign-in option isn't set up yet.",
+      oauth_unknown: "That sign-in option isn't available.",
+      oauth_no_email: "That account has no email address we can use.",
+      oauth_email_unverified: "Verify your email address with that provider first, then try again.",
+      oauth_rate_limited: "Too many sign-in attempts. Wait a few minutes and try again.",
+      link_invalid: "That sign-in link no longer works. Log in below."
+    }
+    return Object.hasOwn(messages, code) ? messages[code] : ""
+  }
+
+  href(provider) {
+    return `/api/auth/oauth/${provider}?returnTo=${encodeURIComponent(this.returnTo)}`
+  }
+
+onMount
+  async {
+    this.error = this.messageFor(new URLSearchParams(window.location.search).get("error") ?? "")
+    const result = await useApi("/api/auth/providers")
+    if result.ok {
+      this.providers = result.data.providers.filter((p) => p.enabled)
+    }
+  }
+
+template
+  <div>
+{{#if error}}
+    <p role="alert" class="tx-alert tx-alert-error mb-5">{{ error }}</p>
+{{/if}}
+{{#if providers.length > 0}}
+    <div class="flex flex-col gap-2.5">
+{{#each p in providers key p.id}}
+      <a href="{{ href(p.id) }}" class="tx-btn tx-btn-outline tx-btn-block">
+{{#if p.id is "github"}}
+        <IconGithub class="w-[18px] h-[18px]" />
+{{/if}}
+        Continue with {{ p.name }}
+      </a>
+{{/each}}
+    </div>
+    <div class="tx-or">or</div>
+{{/if}}
+  </div>

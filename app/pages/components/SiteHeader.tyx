@@ -18,6 +18,7 @@ computed
       { label: "Auth", href: "/auth" },
       { label: "Permissions", href: "/permissions" },
       { label: "PDF & Excel", href: "/documents" },
+      { label: "Forum", href: "/forum" },
       { label: "Changelog", href: "/changelog" }
     ]
   }

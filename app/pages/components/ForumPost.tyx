@@ -1,0 +1,38 @@
+component ForumPost
+
+// A topic's text or a reply: who, when, the text (the slot), and the buttons
+// of whoever may use them (the slot "actions").
+
+import ForumAvatar from "./ForumAvatar"
+import TimeAgo from "./TimeAgo"
+import { IconCheckCircle } from "tylix-icons"
+
+props
+  anchor: string
+  author: Object
+  created: string
+  edited: string
+  solution: boolean
+
+template
+  <article id="{{ anchor }}" class="fm-post tx-panel p-5 sm:p-6" class:is-solution="{{ solution }}">
+{{#if solution}}
+    <p class="mb-4 flex items-center gap-1.5 text-[13px] font-medium text-mint"><IconCheckCircle class="w-4 h-4" /> This solved it</p>
+{{/if}}
+    <header class="mb-4 flex items-center gap-3">
+      <ForumAvatar name="{{ author.name }}" seed="{{ author.id }}" />
+      <div class="min-w-0">
+        <p class="flex items-center gap-2 text-sm font-medium text-ink">
+          <span class="truncate">{{ author.name }}</span>
+{{#if author.moderator}}
+          <span class="tx-badge">Tylix team</span>
+{{/if}}
+        </p>
+        <p class="text-[13px] text-muted">
+          <a href="{{ `#${anchor}` }}" class="hover:underline underline-offset-2"><TimeAgo at="{{ created }}" /></a>{{ edited ? " · edited" : "" }}
+        </p>
+      </div>
+    </header>
+    <slot />
+    <slot name="actions" />
+  </article>

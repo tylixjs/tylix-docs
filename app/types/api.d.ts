@@ -14,23 +14,6 @@ export interface AuthUser {
   [key: string]: unknown
 }
 
-export interface Post {
-  id: number
-  title: string | null
-  body: string | null
-  cover_image: string | null
-  user_id: number | null
-  created_at: string
-  updated_at: string
-}
-
-export interface PostInput {
-  title?: string | null
-  body?: string | null
-  cover_image?: string | null
-  user_id?: number | null
-}
-
 export interface RouteOptions<Q = Record<string, unknown>> {
   query?: Q
   headers?: Record<string, string>
@@ -40,6 +23,13 @@ export interface RouteOptions<Q = Record<string, unknown>> {
 
 // Every route: "METHOD /path" -> its params, query, body and response.
 export interface ApiRoutes {
+  "GET /api/auth/activity": {
+    params: Record<string, never>
+    query: Record<string, string | number | boolean | undefined>
+    body: undefined
+    response: unknown
+    auth: true
+  }
   "POST /api/auth/change-password": {
     params: Record<string, never>
     query: Record<string, string | number | boolean | undefined>
@@ -68,6 +58,27 @@ export interface ApiRoutes {
     response: unknown
     auth: true
   }
+  "GET /api/auth/magic-link": {
+    params: Record<string, never>
+    query: Record<string, string | number | boolean | undefined>
+    body: undefined
+    response: unknown
+    auth: false
+  }
+  "POST /api/auth/magic-link": {
+    params: Record<string, never>
+    query: Record<string, string | number | boolean | undefined>
+    body: Record<string, unknown>
+    response: unknown
+    auth: false
+  }
+  "POST /api/auth/magic-link/confirm": {
+    params: Record<string, never>
+    query: Record<string, string | number | boolean | undefined>
+    body: Record<string, unknown>
+    response: unknown
+    auth: false
+  }
   "GET /api/auth/oauth/:provider": {
     params: { provider: string | number }
     query: Record<string, string | number | boolean | undefined>
@@ -81,6 +92,55 @@ export interface ApiRoutes {
     body: undefined
     response: unknown
     auth: false
+  }
+  "POST /api/auth/oauth/:provider/callback": {
+    params: { provider: string | number }
+    query: Record<string, string | number | boolean | undefined>
+    body: Record<string, unknown>
+    response: unknown
+    auth: false
+  }
+  "POST /api/auth/passkey/login": {
+    params: Record<string, never>
+    query: Record<string, string | number | boolean | undefined>
+    body: Record<string, unknown>
+    response: unknown
+    auth: false
+  }
+  "POST /api/auth/passkey/options": {
+    params: Record<string, never>
+    query: Record<string, string | number | boolean | undefined>
+    body: Record<string, unknown>
+    response: unknown
+    auth: false
+  }
+  "GET /api/auth/passkeys": {
+    params: Record<string, never>
+    query: Record<string, string | number | boolean | undefined>
+    body: undefined
+    response: unknown
+    auth: true
+  }
+  "POST /api/auth/passkeys": {
+    params: Record<string, never>
+    query: Record<string, string | number | boolean | undefined>
+    body: Record<string, unknown>
+    response: unknown
+    auth: true
+  }
+  "DELETE /api/auth/passkeys/:id": {
+    params: { id: string | number }
+    query: Record<string, string | number | boolean | undefined>
+    body: undefined
+    response: unknown
+    auth: true
+  }
+  "POST /api/auth/passkeys/options": {
+    params: Record<string, never>
+    query: Record<string, string | number | boolean | undefined>
+    body: Record<string, unknown>
+    response: unknown
+    auth: true
   }
   "GET /api/auth/providers": {
     params: Record<string, never>
@@ -124,7 +184,56 @@ export interface ApiRoutes {
     response: unknown
     auth: true
   }
+  "GET /api/auth/two-factor": {
+    params: Record<string, never>
+    query: Record<string, string | number | boolean | undefined>
+    body: undefined
+    response: { enabled: boolean; confirmedAt: string | null; recoveryCodesLeft: number }
+    auth: true
+  }
+  "POST /api/auth/two-factor": {
+    params: Record<string, never>
+    query: Record<string, string | number | boolean | undefined>
+    body: { password: string }
+    response: { secret: string; uri: string }
+    auth: true
+  }
+  "POST /api/auth/two-factor/challenge": {
+    params: Record<string, never>
+    query: Record<string, string | number | boolean | undefined>
+    body: { code: string }
+    response: { user: AuthUser }
+    auth: false
+  }
+  "POST /api/auth/two-factor/confirm": {
+    params: Record<string, never>
+    query: Record<string, string | number | boolean | undefined>
+    body: { code: string }
+    response: { ok: boolean; recoveryCodes: string[] }
+    auth: true
+  }
+  "POST /api/auth/two-factor/disable": {
+    params: Record<string, never>
+    query: Record<string, string | number | boolean | undefined>
+    body: { code: string }
+    response: { ok: boolean }
+    auth: true
+  }
+  "POST /api/auth/two-factor/recovery-codes": {
+    params: Record<string, never>
+    query: Record<string, string | number | boolean | undefined>
+    body: { code: string }
+    response: { recoveryCodes: string[] }
+    auth: true
+  }
   "GET /api/auth/verify-email": {
+    params: Record<string, never>
+    query: Record<string, string | number | boolean | undefined>
+    body: undefined
+    response: unknown
+    auth: false
+  }
+  "GET /api/auth/viewer": {
     params: Record<string, never>
     query: Record<string, string | number | boolean | undefined>
     body: undefined
@@ -159,11 +268,95 @@ export interface ApiRoutes {
     response: unknown
     auth: false
   }
+  "PUT /api/forum/me": {
+    params: Record<string, never>
+    query: Record<string, string | number | boolean | undefined>
+    body: Record<string, unknown>
+    response: unknown
+    auth: true
+  }
+  "POST /api/forum/preview": {
+    params: Record<string, never>
+    query: Record<string, string | number | boolean | undefined>
+    body: Record<string, unknown>
+    response: unknown
+    auth: true
+  }
+  "DELETE /api/forum/replies/:id": {
+    params: { id: string | number }
+    query: Record<string, string | number | boolean | undefined>
+    body: undefined
+    response: unknown
+    auth: true
+  }
+  "PUT /api/forum/replies/:id": {
+    params: { id: string | number }
+    query: Record<string, string | number | boolean | undefined>
+    body: Record<string, unknown>
+    response: unknown
+    auth: true
+  }
+  "GET /api/forum/topics": {
+    params: Record<string, never>
+    query: Record<string, string | number | boolean | undefined>
+    body: undefined
+    response: unknown
+    auth: false
+  }
+  "POST /api/forum/topics": {
+    params: Record<string, never>
+    query: Record<string, string | number | boolean | undefined>
+    body: Record<string, unknown>
+    response: unknown
+    auth: true
+  }
+  "DELETE /api/forum/topics/:id": {
+    params: { id: string | number }
+    query: Record<string, string | number | boolean | undefined>
+    body: undefined
+    response: unknown
+    auth: true
+  }
+  "GET /api/forum/topics/:id": {
+    params: { id: string | number }
+    query: Record<string, string | number | boolean | undefined>
+    body: undefined
+    response: unknown
+    auth: false
+  }
+  "PUT /api/forum/topics/:id": {
+    params: { id: string | number }
+    query: Record<string, string | number | boolean | undefined>
+    body: Record<string, unknown>
+    response: unknown
+    auth: true
+  }
+  "POST /api/forum/topics/:id/moderate": {
+    params: { id: string | number }
+    query: Record<string, string | number | boolean | undefined>
+    body: Record<string, unknown>
+    response: unknown
+    auth: true
+  }
+  "POST /api/forum/topics/:id/replies": {
+    params: { id: string | number }
+    query: Record<string, string | number | boolean | undefined>
+    body: Record<string, unknown>
+    response: unknown
+    auth: true
+  }
+  "POST /api/forum/topics/:id/solution": {
+    params: { id: string | number }
+    query: Record<string, string | number | boolean | undefined>
+    body: Record<string, unknown>
+    response: unknown
+    auth: true
+  }
   "POST /api/login": {
     params: Record<string, never>
     query: Record<string, string | number | boolean | undefined>
     body: { email: string; password: string; remember?: boolean }
-    response: { user: AuthUser }
+    response: { user: AuthUser; twoFactor?: boolean }
     auth: false
   }
   "GET /api/me": {
@@ -189,55 +382,6 @@ export interface ApiRoutes {
   }
   "GET /api/playground/starter": {
     params: Record<string, never>
-    query: Record<string, string | number | boolean | undefined>
-    body: undefined
-    response: unknown
-    auth: false
-  }
-  "GET /api/posts": {
-    params: Record<string, never>
-    query: { page?: number; limit?: number; [filter: string]: string | number | undefined }
-    body: undefined
-    response: Paginated<Post>
-    auth: true
-  }
-  "POST /api/posts": {
-    params: Record<string, never>
-    query: Record<string, string | number | boolean | undefined>
-    body: PostInput
-    response: { data: Post }
-    auth: true
-  }
-  "DELETE /api/posts/:id": {
-    params: { id: string | number }
-    query: Record<string, string | number | boolean | undefined>
-    body: undefined
-    response: null
-    auth: true
-  }
-  "GET /api/posts/:id": {
-    params: { id: string | number }
-    query: Record<string, string | number | boolean | undefined>
-    body: undefined
-    response: { data: Post }
-    auth: true
-  }
-  "PUT /api/posts/:id": {
-    params: { id: string | number }
-    query: Record<string, string | number | boolean | undefined>
-    body: PostInput
-    response: { data: Post }
-    auth: true
-  }
-  "GET /api/public/posts": {
-    params: Record<string, never>
-    query: Record<string, string | number | boolean | undefined>
-    body: undefined
-    response: unknown
-    auth: false
-  }
-  "GET /api/public/posts/:id": {
-    params: { id: string | number }
     query: Record<string, string | number | boolean | undefined>
     body: undefined
     response: unknown
@@ -271,24 +415,36 @@ export interface ApiRoutes {
     response: unknown
     auth: false
   }
-  "POST /api/uploads": {
-    params: Record<string, never>
-    query: Record<string, string | number | boolean | undefined>
-    body: Record<string, unknown>
-    response: unknown
-    auth: true
-  }
 }
 
 export interface RouteClient {
   auth: {
+    activity(options?: RouteOptions<ApiRoutes["GET /api/auth/activity"]['query']>): Promise<ApiResult<ApiRoutes["GET /api/auth/activity"]['response']>>
     changePassword(body: ApiRoutes["POST /api/auth/change-password"]['body'], options?: RouteOptions<ApiRoutes["POST /api/auth/change-password"]['query']>): Promise<ApiResult<ApiRoutes["POST /api/auth/change-password"]['response']>>
     forgotPassword(body: ApiRoutes["POST /api/auth/forgot-password"]['body'], options?: RouteOptions<ApiRoutes["POST /api/auth/forgot-password"]['query']>): Promise<ApiResult<ApiRoutes["POST /api/auth/forgot-password"]['response']>>
     logout(body?: ApiRoutes["POST /api/auth/logout"]['body'], options?: RouteOptions<ApiRoutes["POST /api/auth/logout"]['query']>): Promise<ApiResult<ApiRoutes["POST /api/auth/logout"]['response']>>
     logoutAll(body?: ApiRoutes["POST /api/auth/logout-all"]['body'], options?: RouteOptions<ApiRoutes["POST /api/auth/logout-all"]['query']>): Promise<ApiResult<ApiRoutes["POST /api/auth/logout-all"]['response']>>
+    magicLink: {
+      index(options?: RouteOptions<ApiRoutes["GET /api/auth/magic-link"]['query']>): Promise<ApiResult<ApiRoutes["GET /api/auth/magic-link"]['response']>>
+      store(body?: ApiRoutes["POST /api/auth/magic-link"]['body'], options?: RouteOptions<ApiRoutes["POST /api/auth/magic-link"]['query']>): Promise<ApiResult<ApiRoutes["POST /api/auth/magic-link"]['response']>>
+      confirm(body?: ApiRoutes["POST /api/auth/magic-link/confirm"]['body'], options?: RouteOptions<ApiRoutes["POST /api/auth/magic-link/confirm"]['query']>): Promise<ApiResult<ApiRoutes["POST /api/auth/magic-link/confirm"]['response']>>
+    }
     oauth: {
       show(params: ApiRoutes["GET /api/auth/oauth/:provider"]['params'], options?: RouteOptions<ApiRoutes["GET /api/auth/oauth/:provider"]['query']>): Promise<ApiResult<ApiRoutes["GET /api/auth/oauth/:provider"]['response']>>
-      callback(params: ApiRoutes["GET /api/auth/oauth/:provider/callback"]['params'], options?: RouteOptions<ApiRoutes["GET /api/auth/oauth/:provider/callback"]['query']>): Promise<ApiResult<ApiRoutes["GET /api/auth/oauth/:provider/callback"]['response']>>
+      callback: {
+        index(params: ApiRoutes["GET /api/auth/oauth/:provider/callback"]['params'], options?: RouteOptions<ApiRoutes["GET /api/auth/oauth/:provider/callback"]['query']>): Promise<ApiResult<ApiRoutes["GET /api/auth/oauth/:provider/callback"]['response']>>
+        store(params: ApiRoutes["POST /api/auth/oauth/:provider/callback"]['params'], body?: ApiRoutes["POST /api/auth/oauth/:provider/callback"]['body'], options?: RouteOptions<ApiRoutes["POST /api/auth/oauth/:provider/callback"]['query']>): Promise<ApiResult<ApiRoutes["POST /api/auth/oauth/:provider/callback"]['response']>>
+      }
+    }
+    passkey: {
+      login(body?: ApiRoutes["POST /api/auth/passkey/login"]['body'], options?: RouteOptions<ApiRoutes["POST /api/auth/passkey/login"]['query']>): Promise<ApiResult<ApiRoutes["POST /api/auth/passkey/login"]['response']>>
+      options(body?: ApiRoutes["POST /api/auth/passkey/options"]['body'], options?: RouteOptions<ApiRoutes["POST /api/auth/passkey/options"]['query']>): Promise<ApiResult<ApiRoutes["POST /api/auth/passkey/options"]['response']>>
+    }
+    passkeys: {
+      index(options?: RouteOptions<ApiRoutes["GET /api/auth/passkeys"]['query']>): Promise<ApiResult<ApiRoutes["GET /api/auth/passkeys"]['response']>>
+      store(body?: ApiRoutes["POST /api/auth/passkeys"]['body'], options?: RouteOptions<ApiRoutes["POST /api/auth/passkeys"]['query']>): Promise<ApiResult<ApiRoutes["POST /api/auth/passkeys"]['response']>>
+      destroy(params: ApiRoutes["DELETE /api/auth/passkeys/:id"]['params'], options?: RouteOptions<ApiRoutes["DELETE /api/auth/passkeys/:id"]['query']>): Promise<ApiResult<ApiRoutes["DELETE /api/auth/passkeys/:id"]['response']>>
+      options(body?: ApiRoutes["POST /api/auth/passkeys/options"]['body'], options?: RouteOptions<ApiRoutes["POST /api/auth/passkeys/options"]['query']>): Promise<ApiResult<ApiRoutes["POST /api/auth/passkeys/options"]['response']>>
     }
     providers(options?: RouteOptions<ApiRoutes["GET /api/auth/providers"]['query']>): Promise<ApiResult<ApiRoutes["GET /api/auth/providers"]['response']>>
     refresh(body?: ApiRoutes["POST /api/auth/refresh"]['body'], options?: RouteOptions<ApiRoutes["POST /api/auth/refresh"]['query']>): Promise<ApiResult<ApiRoutes["POST /api/auth/refresh"]['response']>>
@@ -298,7 +454,16 @@ export interface RouteClient {
       index(options?: RouteOptions<ApiRoutes["GET /api/auth/sessions"]['query']>): Promise<ApiResult<ApiRoutes["GET /api/auth/sessions"]['response']>>
       destroy(params: ApiRoutes["DELETE /api/auth/sessions/:id"]['params'], options?: RouteOptions<ApiRoutes["DELETE /api/auth/sessions/:id"]['query']>): Promise<ApiResult<ApiRoutes["DELETE /api/auth/sessions/:id"]['response']>>
     }
+    twoFactor: {
+      index(options?: RouteOptions<ApiRoutes["GET /api/auth/two-factor"]['query']>): Promise<ApiResult<ApiRoutes["GET /api/auth/two-factor"]['response']>>
+      store(body: ApiRoutes["POST /api/auth/two-factor"]['body'], options?: RouteOptions<ApiRoutes["POST /api/auth/two-factor"]['query']>): Promise<ApiResult<ApiRoutes["POST /api/auth/two-factor"]['response']>>
+      challenge(body: ApiRoutes["POST /api/auth/two-factor/challenge"]['body'], options?: RouteOptions<ApiRoutes["POST /api/auth/two-factor/challenge"]['query']>): Promise<ApiResult<ApiRoutes["POST /api/auth/two-factor/challenge"]['response']>>
+      confirm(body: ApiRoutes["POST /api/auth/two-factor/confirm"]['body'], options?: RouteOptions<ApiRoutes["POST /api/auth/two-factor/confirm"]['query']>): Promise<ApiResult<ApiRoutes["POST /api/auth/two-factor/confirm"]['response']>>
+      disable(body: ApiRoutes["POST /api/auth/two-factor/disable"]['body'], options?: RouteOptions<ApiRoutes["POST /api/auth/two-factor/disable"]['query']>): Promise<ApiResult<ApiRoutes["POST /api/auth/two-factor/disable"]['response']>>
+      recoveryCodes(body: ApiRoutes["POST /api/auth/two-factor/recovery-codes"]['body'], options?: RouteOptions<ApiRoutes["POST /api/auth/two-factor/recovery-codes"]['query']>): Promise<ApiResult<ApiRoutes["POST /api/auth/two-factor/recovery-codes"]['response']>>
+    }
     verifyEmail(options?: RouteOptions<ApiRoutes["GET /api/auth/verify-email"]['query']>): Promise<ApiResult<ApiRoutes["GET /api/auth/verify-email"]['response']>>
+    viewer(options?: RouteOptions<ApiRoutes["GET /api/auth/viewer"]['query']>): Promise<ApiResult<ApiRoutes["GET /api/auth/viewer"]['response']>>
   }
   docs: {
     nav(options?: RouteOptions<ApiRoutes["GET /api/docs/nav"]['query']>): Promise<ApiResult<ApiRoutes["GET /api/docs/nav"]['response']>>
@@ -308,6 +473,24 @@ export interface RouteClient {
     }
     search(options?: RouteOptions<ApiRoutes["GET /api/docs/search"]['query']>): Promise<ApiResult<ApiRoutes["GET /api/docs/search"]['response']>>
   }
+  forum: {
+    me(body?: ApiRoutes["PUT /api/forum/me"]['body'], options?: RouteOptions<ApiRoutes["PUT /api/forum/me"]['query']>): Promise<ApiResult<ApiRoutes["PUT /api/forum/me"]['response']>>
+    preview(body?: ApiRoutes["POST /api/forum/preview"]['body'], options?: RouteOptions<ApiRoutes["POST /api/forum/preview"]['query']>): Promise<ApiResult<ApiRoutes["POST /api/forum/preview"]['response']>>
+    replies: {
+      destroy(params: ApiRoutes["DELETE /api/forum/replies/:id"]['params'], options?: RouteOptions<ApiRoutes["DELETE /api/forum/replies/:id"]['query']>): Promise<ApiResult<ApiRoutes["DELETE /api/forum/replies/:id"]['response']>>
+      update(params: ApiRoutes["PUT /api/forum/replies/:id"]['params'], body?: ApiRoutes["PUT /api/forum/replies/:id"]['body'], options?: RouteOptions<ApiRoutes["PUT /api/forum/replies/:id"]['query']>): Promise<ApiResult<ApiRoutes["PUT /api/forum/replies/:id"]['response']>>
+    }
+    topics: {
+      index(options?: RouteOptions<ApiRoutes["GET /api/forum/topics"]['query']>): Promise<ApiResult<ApiRoutes["GET /api/forum/topics"]['response']>>
+      store(body?: ApiRoutes["POST /api/forum/topics"]['body'], options?: RouteOptions<ApiRoutes["POST /api/forum/topics"]['query']>): Promise<ApiResult<ApiRoutes["POST /api/forum/topics"]['response']>>
+      destroy(params: ApiRoutes["DELETE /api/forum/topics/:id"]['params'], options?: RouteOptions<ApiRoutes["DELETE /api/forum/topics/:id"]['query']>): Promise<ApiResult<ApiRoutes["DELETE /api/forum/topics/:id"]['response']>>
+      show(params: ApiRoutes["GET /api/forum/topics/:id"]['params'], options?: RouteOptions<ApiRoutes["GET /api/forum/topics/:id"]['query']>): Promise<ApiResult<ApiRoutes["GET /api/forum/topics/:id"]['response']>>
+      update(params: ApiRoutes["PUT /api/forum/topics/:id"]['params'], body?: ApiRoutes["PUT /api/forum/topics/:id"]['body'], options?: RouteOptions<ApiRoutes["PUT /api/forum/topics/:id"]['query']>): Promise<ApiResult<ApiRoutes["PUT /api/forum/topics/:id"]['response']>>
+      moderate(params: ApiRoutes["POST /api/forum/topics/:id/moderate"]['params'], body?: ApiRoutes["POST /api/forum/topics/:id/moderate"]['body'], options?: RouteOptions<ApiRoutes["POST /api/forum/topics/:id/moderate"]['query']>): Promise<ApiResult<ApiRoutes["POST /api/forum/topics/:id/moderate"]['response']>>
+      replies(params: ApiRoutes["POST /api/forum/topics/:id/replies"]['params'], body?: ApiRoutes["POST /api/forum/topics/:id/replies"]['body'], options?: RouteOptions<ApiRoutes["POST /api/forum/topics/:id/replies"]['query']>): Promise<ApiResult<ApiRoutes["POST /api/forum/topics/:id/replies"]['response']>>
+      solution(params: ApiRoutes["POST /api/forum/topics/:id/solution"]['params'], body?: ApiRoutes["POST /api/forum/topics/:id/solution"]['body'], options?: RouteOptions<ApiRoutes["POST /api/forum/topics/:id/solution"]['query']>): Promise<ApiResult<ApiRoutes["POST /api/forum/topics/:id/solution"]['response']>>
+    }
+  }
   login(body: ApiRoutes["POST /api/login"]['body'], options?: RouteOptions<ApiRoutes["POST /api/login"]['query']>): Promise<ApiResult<ApiRoutes["POST /api/login"]['response']>>
   me(options?: RouteOptions<ApiRoutes["GET /api/me"]['query']>): Promise<ApiResult<ApiRoutes["GET /api/me"]['response']>>
   playground: {
@@ -315,26 +498,12 @@ export interface RouteClient {
     meta(options?: RouteOptions<ApiRoutes["GET /api/playground/meta"]['query']>): Promise<ApiResult<ApiRoutes["GET /api/playground/meta"]['response']>>
     starter(options?: RouteOptions<ApiRoutes["GET /api/playground/starter"]['query']>): Promise<ApiResult<ApiRoutes["GET /api/playground/starter"]['response']>>
   }
-  posts: {
-    index(options?: RouteOptions<ApiRoutes["GET /api/posts"]['query']>): Promise<ApiResult<ApiRoutes["GET /api/posts"]['response']>>
-    store(body: ApiRoutes["POST /api/posts"]['body'], options?: RouteOptions<ApiRoutes["POST /api/posts"]['query']>): Promise<ApiResult<ApiRoutes["POST /api/posts"]['response']>>
-    destroy(params: ApiRoutes["DELETE /api/posts/:id"]['params'], options?: RouteOptions<ApiRoutes["DELETE /api/posts/:id"]['query']>): Promise<ApiResult<ApiRoutes["DELETE /api/posts/:id"]['response']>>
-    show(params: ApiRoutes["GET /api/posts/:id"]['params'], options?: RouteOptions<ApiRoutes["GET /api/posts/:id"]['query']>): Promise<ApiResult<ApiRoutes["GET /api/posts/:id"]['response']>>
-    update(params: ApiRoutes["PUT /api/posts/:id"]['params'], body: ApiRoutes["PUT /api/posts/:id"]['body'], options?: RouteOptions<ApiRoutes["PUT /api/posts/:id"]['query']>): Promise<ApiResult<ApiRoutes["PUT /api/posts/:id"]['response']>>
-  }
-  public: {
-    posts: {
-      index(options?: RouteOptions<ApiRoutes["GET /api/public/posts"]['query']>): Promise<ApiResult<ApiRoutes["GET /api/public/posts"]['response']>>
-      show(params: ApiRoutes["GET /api/public/posts/:id"]['params'], options?: RouteOptions<ApiRoutes["GET /api/public/posts/:id"]['query']>): Promise<ApiResult<ApiRoutes["GET /api/public/posts/:id"]['response']>>
-    }
-  }
   register(body: ApiRoutes["POST /api/register"]['body'], options?: RouteOptions<ApiRoutes["POST /api/register"]['query']>): Promise<ApiResult<ApiRoutes["POST /api/register"]['response']>>
   site: {
     changelog(options?: RouteOptions<ApiRoutes["GET /api/site/changelog"]['query']>): Promise<ApiResult<ApiRoutes["GET /api/site/changelog"]['response']>>
     snippets(options?: RouteOptions<ApiRoutes["GET /api/site/snippets"]['query']>): Promise<ApiResult<ApiRoutes["GET /api/site/snippets"]['response']>>
     status(options?: RouteOptions<ApiRoutes["GET /api/site/status"]['query']>): Promise<ApiResult<ApiRoutes["GET /api/site/status"]['response']>>
   }
-  uploads(body?: ApiRoutes["POST /api/uploads"]['body'], options?: RouteOptions<ApiRoutes["POST /api/uploads"]['query']>): Promise<ApiResult<ApiRoutes["POST /api/uploads"]['response']>>
   /** Any route by "METHOD /path". */
   $request<K extends keyof ApiRoutes>(
     route: K,

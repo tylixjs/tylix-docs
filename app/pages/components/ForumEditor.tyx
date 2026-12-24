@@ -1,0 +1,135 @@
+component ForumEditor
+
+// A Markdown field with a preview and a send button. `onSave` gets the text and
+// returns what useApi answered: a failure shows here and the text stays.
+//
+//   <ForumEditor label="Your reply" button="Reply" draft="reply-12" onSave="{{ sendReply }}" />
+//
+// With `draft`, unsent text is kept in this tab under that name.
+
+props
+  label: string
+  button: string
+  value: string
+  draft: string
+  placeholder: string
+  onSave: Function
+  onCancel: Function
+
+state
+  text: ""
+  preview: ""
+  previewing: false
+  loadingPreview: false
+  sending: false
+  error: ""
+
+computed
+  draftKey() {
+    return this.draft ? `forum:${this.draft}` : ""
+  }
+
+  fieldId() {
+    return `fm-text-${this.draft or this.button}`.replace(/[^\w-]/g, "-").toLowerCase()
+  }
+
+watch
+  text(value) {
+    if not this.draftKey {
+      return null
+    }
+    if value {
+      sessionStorage.setItem(this.draftKey, value)
+    } else {
+      sessionStorage.removeItem(this.draftKey)
+    }
+  }
+
+action
+  failure(result) {
+    if result.status is 401 {
+      return "You're signed out. Log in in another tab, then send this again."
+    }
+    return result.data?.errors?.body?.[0] ?? result.error
+  }
+
+  write() {
+    this.previewing = false
+  }
+
+  async showPreview() {
+    if this.previewing {
+      return null
+    }
+    this.error = ""
+    if not this.text.trim() {
+      this.error = "Write something first."
+      return null
+    }
+    this.loadingPreview = true
+    const result = await useApi("/api/forum/preview", { method: "POST", body: { body: this.text } })
+    this.loadingPreview = false
+    if result.ok {
+      this.preview = result.data.html
+      this.previewing = true
+    } else {
+      this.error = this.failure(result)
+    }
+  }
+
+  async send() {
+    if this.sending {
+      return null
+    }
+    if not this.text.trim() {
+      this.previewing = false
+      this.error = "Write something first."
+      return null
+    }
+    this.error = ""
+    this.sending = true
+    const result = await this.onSave(this.text)
+    this.sending = false
+    if result.ok {
+      this.text = ""
+      this.previewing = false
+    } else if result.data?.errors and not result.data.errors.body {
+      // About another field, which the page shows.
+      this.error = ""
+    } else {
+      this.error = this.failure(result)
+    }
+  }
+
+onMount
+  {
+    const kept = this.draftKey ? sessionStorage.getItem(this.draftKey) : null
+    this.text = kept ?? this.value ?? ""
+  }
+
+template
+  <div>
+    <div class="mb-1.5 flex items-end justify-between gap-4">
+      <label for="{{ fieldId }}" class="tx-label !mb-0">{{ label }}</label>
+      <div class="flex gap-4" role="group" aria-label="Write or preview">
+        <button type="button" class="fm-act" class:is-active="{{ not previewing }}" aria-pressed="{{ not previewing }}" onclick="{{ write() }}">Write</button>
+        <button type="button" class="fm-act" class:is-active="{{ previewing }}" aria-pressed="{{ previewing }}" disabled="{{ loadingPreview }}" onclick="{{ showPreview() }}">{{ loadingPreview ? "Loading…" : "Preview" }}</button>
+      </div>
+    </div>
+    <textarea id="{{ fieldId }}" class="tx-input min-h-[11rem] resize-y font-mono !text-[13.5px]" maxlength="20000" placeholder="{{ placeholder }}" bind:value="{{ text }}" hidden="{{ previewing }}" aria-invalid="{{ error ? 'true' : null }}" onkeydown.ctrl.enter="{{ send() }}" onkeydown.meta.enter="{{ send() }}"></textarea>
+{{#if previewing}}
+    <div class="fm-post rounded-lg border border-line-strong px-4 py-3.5 min-h-[11rem]">
+      <div class="doc">{{@html trusted(preview)}}</div>
+    </div>
+{{/if}}
+{{#if error}}
+    <p role="alert" class="tx-field-error">{{ error }}</p>
+{{/if}}
+    <div class="mt-3 flex flex-wrap items-center gap-3">
+      <button type="button" class="tx-btn tx-btn-primary tx-btn-sm" disabled="{{ sending }}" onclick="{{ send() }}">{{ sending ? "Sending…" : button }}</button>
+{{#if onCancel}}
+      <button type="button" class="tx-btn tx-btn-ghost tx-btn-sm" onclick="{{ onCancel() }}">Cancel</button>
+{{/if}}
+      <p class="text-[13px] text-faint">Markdown works, with <code class="font-mono text-[12px]">```tyx</code> for code.</p>
+    </div>
+  </div>

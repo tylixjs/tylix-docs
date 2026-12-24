@@ -1,0 +1,173 @@
+page Forum
+
+import { IconSearch, IconPlus, IconCheckCircle, IconMessageSquare, IconPin, IconLockClosed, IconArrowLeft, IconArrowRight } from "tylix-icons"
+import ForumAccount from "../components/ForumAccount"
+import ForumAvatar from "../components/ForumAvatar"
+import TimeAgo from "../components/TimeAgo"
+
+title "Forum · Tylix"
+
+head
+  <meta name="description" content="Ask questions about Tylix, show what you built and suggest ideas. Anyone can read; an account is free.">
+
+search
+  q: { type: 'string', default: '', maxLength: 100 }
+  category: ['help', 'show', 'ideas', 'announcements']
+  filter: ['unanswered', 'solved']
+  page: { type: 'integer', default: 1, min: 1 }
+
+state
+  query: ""
+
+load
+  list: `/api/forum/topics${this.queryFor({})}`
+
+computed
+  categories() {
+    return this.list.data?.categories ?? []
+  }
+
+  current() {
+    return this.categories.find((c) => c.id is this.search.category) ?? null
+  }
+
+  filters() {
+    return [
+      { id: null, name: "Latest" },
+      { id: "unanswered", name: "Unanswered" },
+      { id: "solved", name: "Solved" }
+    ]
+  }
+
+  narrowed() {
+    return Boolean(this.search.q or this.search.category or this.search.filter)
+  }
+
+action
+  // This page's address with some values changed; null takes one out.
+  queryFor(changes) {
+    const values = { q: this.search.q, category: this.search.category, filter: this.search.filter, page: this.search.page, ...changes }
+    const params = new URLSearchParams()
+    for (const [key, value] of Object.entries(values)) {
+      if value and not (key is "page" and value is 1) {
+        params.set(key, String(value))
+      }
+    }
+    const text = params.toString()
+    return text ? `?${text}` : ""
+  }
+
+  linkTo(changes) {
+    return `/forum${this.queryFor({ page: null, ...changes })}`
+  }
+
+  nameOf(id) {
+    return this.categories.find((c) => c.id is id)?.name ?? id
+  }
+
+  find() {
+    window.location.href = this.linkTo({ q: this.query.trim() })
+  }
+
+onMount
+  {
+    this.query = this.search.q
+  }
+
+template
+  <div class="tx-container max-w-5xl py-14 sm:py-16">
+    <ForumAccount />
+    <header class="mt-6 flex flex-wrap items-end justify-between gap-6">
+      <div>
+        <h1 class="tx-h2 text-ink">Forum</h1>
+        <p class="mt-3 max-w-xl text-[15px] leading-relaxed text-muted">{{ current ? current.description : "Ask about Tylix, show what you built, and help others along. Anyone can read." }}</p>
+      </div>
+      <a href="{{ search.category ? `/forum/new?category=${search.category}` : '/forum/new' }}" class="tx-btn tx-btn-primary"><IconPlus class="w-4 h-4" /> New topic</a>
+    </header>
+
+    <nav class="mt-8 flex flex-wrap gap-2" aria-label="Categories">
+      <a href="{{ linkTo({ category: null }) }}" class="fm-pill" class:is-active="{{ not search.category }}" aria-current="{{ search.category ? null : 'page' }}">Everything</a>
+{{#each c in categories key c.id}}
+      <a href="{{ linkTo({ category: c.id }) }}" class="fm-pill" class:is-active="{{ search.category is c.id }}" aria-current="{{ search.category is c.id ? 'page' : null }}">{{ c.name }}</a>
+{{/each}}
+    </nav>
+
+    <div class="mt-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+      <div class="flex gap-5" role="group" aria-label="Show">
+{{#each f in filters}}
+        <a href="{{ linkTo({ filter: f.id }) }}" class="fm-act" class:is-active="{{ (search.filter ?? null) is f.id }}" aria-current="{{ (search.filter ?? null) is f.id ? 'true' : null }}">{{ f.name }}</a>
+{{/each}}
+      </div>
+      <form class="relative w-full sm:w-72" role="search" onsubmit.prevent="{{ find() }}">
+        <IconSearch class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-faint" />
+        <input type="search" name="q" class="tx-input !py-2 !pl-9 !text-sm" placeholder="Search the forum" aria-label="Search the forum" maxlength="100" bind:value="{{ query }}" />
+      </form>
+    </div>
+
+{{#if list.error and not list.ok}}
+    <div class="mt-5 tx-panel p-8 text-center">
+      <p class="font-medium text-ink">The forum can't be loaded right now.</p>
+      <p class="mt-1 text-sm text-muted">{{ list.error }}</p>
+      <button type="button" class="tx-btn tx-btn-outline tx-btn-sm mt-5" onclick="{{ list.refresh() }}">Try again</button>
+    </div>
+{{#else if list.data.topics.length is 0}}
+    <div class="mt-5 tx-panel p-10 text-center">
+      <p class="font-medium text-ink">{{ narrowed ? "No topics match." : "No topics yet." }}</p>
+      <p class="mt-1 text-sm text-muted">
+{{#if narrowed}}
+        <a href="/forum" class="tx-link">Show every topic</a>
+{{#else}}
+        Be the first: <a href="/forum/new" class="tx-link">start one</a>.
+{{/if}}
+      </p>
+    </div>
+{{#else}}
+{{#if search.q}}
+    <p class="mt-5 text-sm text-muted">{{ list.data.total }} {{ list.data.total is 1 ? "topic" : "topics" }} with “{{ search.q }}”</p>
+{{/if}}
+    <ul class="mt-5 tx-panel overflow-hidden">
+{{#each t in list.data.topics key t.id}}
+      <li class="fm-row">
+        <ForumAvatar name="{{ t.author.name }}" seed="{{ t.author.id }}" />
+        <div class="min-w-0 flex-1">
+          <a href="{{ t.url }}" class="fm-title">{{ t.title }}</a>
+          <p class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted">
+{{#if t.pinned}}
+            <span class="inline-flex items-center gap-1 text-soft"><IconPin class="w-3.5 h-3.5" /> Pinned</span>
+{{/if}}
+{{#if t.locked}}
+            <span class="inline-flex items-center gap-1"><IconLockClosed class="w-3.5 h-3.5" /> Locked</span>
+{{/if}}
+{{#if t.solved}}
+            <span class="inline-flex items-center gap-1 text-mint"><IconCheckCircle class="w-3.5 h-3.5" /> Solved</span>
+{{/if}}
+            <span>{{ nameOf(t.category) }}</span>
+            <span aria-hidden="true">·</span>
+            <span>{{ t.author.name }}</span>
+            <span aria-hidden="true">·</span>
+            <TimeAgo at="{{ t.last_activity_at }}" />
+          </p>
+        </div>
+        <span class="mt-0.5 inline-flex shrink-0 items-center gap-1.5 text-[13px] text-muted" title="{{ `${t.replies} ${t.replies is 1 ? 'reply' : 'replies'}` }}">
+          <IconMessageSquare class="w-4 h-4" /> {{ t.replies }}<span class="sr-only"> {{ t.replies is 1 ? "reply" : "replies" }}</span>
+        </span>
+      </li>
+{{/each}}
+    </ul>
+{{#if list.data.pages > 1}}
+    <nav class="mt-6 flex items-center justify-between text-sm" aria-label="Pages">
+{{#if list.data.page > 1}}
+      <a href="{{ linkTo({ page: list.data.page - 1 }) }}" class="tx-link inline-flex items-center gap-1.5" rel="prev"><IconArrowLeft class="w-4 h-4" /> Newer</a>
+{{#else}}
+      <span></span>
+{{/if}}
+      <span class="text-muted">Page {{ list.data.page }} of {{ list.data.pages }}</span>
+{{#if list.data.page < list.data.pages}}
+      <a href="{{ linkTo({ page: list.data.page + 1 }) }}" class="tx-link inline-flex items-center gap-1.5" rel="next">Older <IconArrowRight class="w-4 h-4" /></a>
+{{#else}}
+      <span></span>
+{{/if}}
+    </nav>
+{{/if}}
+{{/if}}
+  </div>

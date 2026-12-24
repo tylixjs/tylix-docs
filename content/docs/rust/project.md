@@ -66,7 +66,7 @@ pub fn app() -> tylix::App {
 `server/Cargo.toml` takes the crates at one release. They have the same version as the npm packages, so change both together:
 
 ```toml title="server/Cargo.toml"
-tylix = { git = "https://github.com/tylixjs/tylix", tag = "v3.3.1" }
+tylix = { git = "https://github.com/tylixjs/tylix", tag = "v3.3.2" }
 ```
 
 Apps made before 3.3 have `branch = "main"` there, which follows every change. Write the tag instead, also for `tylix-pages`. `npx tylix doctor` says which one belongs to your packages.

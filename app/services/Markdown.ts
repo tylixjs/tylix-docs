@@ -12,6 +12,11 @@
  *   icon in tylix-icons as a searchable grid; Site.tyx filters it and copies
  *   an icon's import line on click.
  * - Raw HTML in the source is escaped, never passed through.
+ *
+ * Text visitors write (the forum) goes through app/services/UserMarkdown.ts,
+ * which calls renderMarkdown() with `untrusted: true` in a worker thread: no
+ * heading ids, logos, stacks or icon gallery, pictures as links, and links
+ * only to web and mail addresses.
  */
 
 import { existsSync, readFileSync } from "node:fs";
@@ -110,7 +115,7 @@ function parseFenceInfo(info: string | undefined) {
             if (Number.isInteger(a)) for (let n = a; n <= (Number.isInteger(b) ? b : a); n++) lines.add(n);
         }
     }
-    return { lang: ALIASES[lang] ?? lang, title, lines };
+    return { lang: Object.hasOwn(ALIASES, lang) ? ALIASES[lang] : lang, title, lines };
 }
 
 const COPY_ICON =
@@ -231,13 +236,15 @@ function plain(text: string) {
     return text.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'");
 }
 
-export async function renderMarkdown(source: string, opts: { anchors?: boolean } = {}): Promise<RenderResult> {
+export async function renderMarkdown(source: string, opts: { anchors?: boolean; untrusted?: boolean } = {}): Promise<RenderResult> {
     const hl = await highlighter();
     const loaded = new Set(hl.getLoadedLanguages());
-    const anchors = opts.anchors !== false;
+    const untrusted = opts.untrusted === true;
+    const anchors = opts.anchors !== false && !untrusted;
 
     const toc: TocItem[] = [];
-    const used = new Map<string, number>();
+    // "app" is the id of the element Tylix puts every page in.
+    const used = new Map<string, number>([["app", 1]]);
     const sections: RenderResult["sections"] = [{ id: "", heading: "", text: "" }];
 
     const marked = new Marked({ gfm: true });
@@ -247,6 +254,12 @@ export async function renderMarkdown(source: string, opts: { anchors?: boolean }
             heading(this: any, { tokens, depth }: Tokens.Heading) {
                 const inner = this.parser.parseInline(tokens);
                 const text = plain(inner);
+                if (untrusted) {
+                    // No ids, and below the page's own h1 and h2.
+                    sections[sections.length - 1].text += " " + text;
+                    const level = depth <= 2 ? 3 : 4;
+                    return `<h${level}>${inner}</h${level}>\n`;
+                }
                 let id = slugify(text) || "section";
                 const n = used.get(id) ?? 0;
                 used.set(id, n + 1);
@@ -263,7 +276,7 @@ export async function renderMarkdown(source: string, opts: { anchors?: boolean }
             paragraph(this: any, { tokens }: Tokens.Paragraph) {
                 // A paragraph that is one screenshot becomes a figure.
                 const solid = tokens.filter((t) => !(t.type === "text" && t.raw.trim() === ""));
-                if (solid.length === 1 && solid[0].type === "image" && !(solid[0] as Tokens.Image).href.startsWith("logo:")) {
+                if (!untrusted && solid.length === 1 && solid[0].type === "image" && !(solid[0] as Tokens.Image).href.startsWith("logo:")) {
                     const im = solid[0] as Tokens.Image;
                     sections[sections.length - 1].text += " " + im.text;
                     return figure(im.href, im.text, im.title);
@@ -275,11 +288,11 @@ export async function renderMarkdown(source: string, opts: { anchors?: boolean }
 
             code({ text, lang: info }: Tokens.Code) {
                 const { lang, title, lines } = parseFenceInfo(info);
-                if (lang === "stack") {
+                if (lang === "stack" && !untrusted) {
                     sections[sections.length - 1].text += " " + text.replace(/[|+]/g, " ");
                     return stackBlock(text);
                 }
-                if (lang === "icon-gallery") {
+                if (lang === "icon-gallery" && !untrusted) {
                     // Every icon name goes into the search index, so searching
                     // the docs for "bell" finds this page.
                     sections[sections.length - 1].text += " " + Object.keys(iconData).join(" ");
@@ -308,8 +321,10 @@ export async function renderMarkdown(source: string, opts: { anchors?: boolean }
                     themes: { light: "tylix-light", dark: "tylix-dark" },
                     defaultColor: false,
                     transformers,
+                    // Very long lines are left uncoloured.
+                    ...(untrusted ? { tokenizeMaxLineLength: 1000 } : {}),
                 });
-                const label = title || LANG_LABELS[lang] || lang;
+                const label = title || (Object.hasOwn(LANG_LABELS, lang) ? LANG_LABELS[lang] : lang);
                 sections[sections.length - 1].text += " " + text.slice(0, 400);
                 return (
                     `<figure class="doc-code${isShell ? " is-shell" : ""}${lines.size ? " has-hl" : ""}">` +
@@ -320,6 +335,9 @@ export async function renderMarkdown(source: string, opts: { anchors?: boolean }
             },
 
             image({ href, title, text }: Tokens.Image) {
+                // A picture on somebody's server sees who reads the topic, and
+                // can change later: a link instead.
+                if (untrusted) return userLink(href, escapeHtml(text || href));
                 // ![React](logo:react) is the React logo, inline.
                 if (href.startsWith("logo:")) return logoImg(href.slice(5));
                 const t = title ? ` title="${escapeHtml(title)}"` : "";
@@ -353,6 +371,7 @@ export async function renderMarkdown(source: string, opts: { anchors?: boolean }
 
             link(this: any, { href, title, tokens }: Tokens.Link) {
                 const inner = this.parser.parseInline(tokens);
+                if (untrusted) return userLink(href, inner);
                 const external = /^https?:\/\//.test(href);
                 const t = title ? ` title="${escapeHtml(title)}"` : "";
                 const ext = external ? ' target="_blank" rel="noopener noreferrer"' : "";
@@ -367,6 +386,18 @@ export async function renderMarkdown(source: string, opts: { anchors?: boolean }
 
     const html = await marked.parse(source);
     return { html, toc, sections: sections.filter((s) => s.heading || s.text.trim()) };
+}
+
+// A link a visitor wrote: web and mail addresses and pages of this site.
+// Anything else (javascript:, data:, a relative path) is just its text.
+function userLink(href: string, inner: string): string {
+    // Browsers leave tabs and line ends out of a URL: "/<tab>/x" is another
+    // site to them.
+    href = href.replace(/[\t\r\n]/g, "");
+    if (/^\/(?![/\\])/.test(href)) return `<a href="${escapeHtml(href)}">${inner}</a>`;
+    if (/^mailto:/i.test(href)) return `<a href="${escapeHtml(href)}" rel="nofollow ugc">${inner}</a>`;
+    if (!/^https?:\/\//i.test(href)) return inner;
+    return `<a href="${escapeHtml(href)}" target="_blank" rel="nofollow ugc noopener noreferrer">${inner}</a>`;
 }
 
 /** Warm Shiki up at boot so the first docs request isn't the slow one. */

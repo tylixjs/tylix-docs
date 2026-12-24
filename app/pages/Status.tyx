@@ -139,7 +139,7 @@ template
     <article class="mt-4 rounded-xl border p-6" class:border-coral="{{ a.kind is 'incident' }}" class:border-peach="{{ a.kind is 'maintenance' }}" class:border-line="{{ a.kind is 'info' }}">
       <p class="text-xs font-semibold uppercase tracking-[0.06em]" class:text-coral="{{ a.kind is 'incident' }}" class:text-peach="{{ a.kind is 'maintenance' }}" class:text-brand="{{ a.kind is 'info' }}">{{ kindLabel(a.kind) }} · ongoing</p>
       <h2 class="mt-2 text-lg font-semibold text-ink">{{ a.title }}</h2>
-      <div class="doc mt-2 text-[15px]">{{@html a.html}}</div>
+      <div class="doc mt-2 text-[15px]">{{@html trusted(a.html)}}</div>
       <p class="mt-3 text-xs text-muted">Started {{ formatWhen(a.starts_at) }}</p>
     </article>
 {{/each}}
@@ -170,7 +170,7 @@ template
       <article class="mt-4 border-l-2 border-peach pl-5">
         <p class="text-xs text-muted">{{ formatWhen(a.starts_at) }}{{ a.ends_at ? " – " + formatWhen(a.ends_at) : "" }}</p>
         <h3 class="mt-1 font-semibold text-ink">{{ a.title }}</h3>
-        <div class="doc mt-1 text-[15px]">{{@html a.html}}</div>
+        <div class="doc mt-1 text-[15px]">{{@html trusted(a.html)}}</div>
       </article>
 {{/each}}
     </section>
@@ -184,7 +184,7 @@ template
           <h3 class="font-semibold text-ink">{{ a.title }}</h3>
           <span class="text-xs text-muted">{{ kindLabel(a.kind) }} · resolved {{ formatWhen(a.ends_at or a.starts_at) }}</span>
         </div>
-        <div class="doc mt-1 text-[15px]">{{@html a.html}}</div>
+        <div class="doc mt-1 text-[15px]">{{@html trusted(a.html)}}</div>
       </article>
 {{#else}}
       <p class="mt-3 text-sm text-muted">No incidents or maintenance recently.</p>

@@ -48,6 +48,23 @@ await Post.update(7, { title: "New title" });
 await Post.delete(7);
 ```
 
+### Dates and times
+
+Pass a `Date`. It is saved in UTC, whatever the time zone of the server or the database, and a timestamp column gives you a `Date` back:
+
+```ts
+await Post.update(7, { published_at: new Date() });
+const recent = await Post.where("published_at", ">", new Date(Date.now() - 86_400_000)).get();
+```
+
+A `DATE` column has no time, and reads as midnight UTC. Format it in UTC too, or people west of London see the day before:
+
+```ts
+post.day.toLocaleDateString("en-US", { timeZone: "UTC" });
+```
+
+SQLite has no date type and keeps text, so there you get a string back. Up to 3.3.1, times were read in the server's time zone: see [Upgrading](/docs/upgrading#from-32-to-33).
+
 ### A table row by row
 
 `each()` goes through any number of rows without loading them all. It reads 1,000 at a time, or as many as you say:

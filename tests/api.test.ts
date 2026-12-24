@@ -18,10 +18,14 @@ test('an unknown API route answers 404', async () => {
   assert.equal(res.status, 404)
 })
 
-test('public posts are open to everyone', async () => {
-  const res = await client.get('/api/public/posts')
-  assert.equal(res.status, 200)
-  assert.ok(Array.isArray(res.data))
+// The starter came with these. Sign-up is public, so anyone could have used
+// them to upload files and to publish posts.
+test("the starter's upload and post routes are gone", async () => {
+  for (const url of ['/api/public/posts', '/api/public/posts/1', '/api/posts', '/api/posts/1']) {
+    assert.equal((await client.get(url)).status, 404, url)
+  }
+  assert.equal((await client.post('/api/posts', { title: 'x', body: 'x' })).status, 404)
+  assert.equal((await client.post('/api/uploads', { data: 'x' })).status, 404)
 })
 
 test('the current user needs a login', async () => {

@@ -1,29 +1,43 @@
 capability Auth
 
+// Who is signed in, for the forum: Auth.user is { id, name, moderator }, or
+// null. Reading the site takes no account.
+
 state
   user: null
   loading: true
 
 action
-  async login(email, password) {
-    const result = await useApi("/api/login", { method: "POST", body: { email, password } })
-    if result.ok {
-      this.user = result.data
-    }
-    return result
+  // remember: false ends the session with the browser.
+  async login(email, password, remember = true) {
+    return await useApi("/api/login", { method: "POST", body: { email, password, remember } })
+  }
+
+  // The second step, for an account with two-factor sign-in.
+  async loginWithCode(code) {
+    return await useApi("/api/auth/two-factor/challenge", { method: "POST", body: { code } })
   }
 
   async logout() {
     await useApi("/api/auth/logout", { method: "POST" })
-    this.user = null
-    window.location.href = "/"
+    window.location.href = "/forum"
+  }
+
+  // The login page, and back to this page afterwards.
+  loginUrl() {
+    return `/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`
+  }
+
+  // Where ?next= says to go: a page of this site only. Browsers leave tabs and
+  // line ends out of a URL, so "/<tab>/x" is another site to them.
+  nextPage() {
+    const next = (new URLSearchParams(window.location.search).get("next") ?? "").replace(/[\t\r\n]/g, "")
+    return /^\/(?![/\\])/.test(next) ? next : "/forum"
   }
 
 init
   async {
-    const me = await useApi("/api/me")
-    if me.ok {
-      this.user = me.data
-    }
+    const result = await useApi("/api/auth/viewer")
+    this.user = result.ok ? result.data.user : null
     this.loading = false
   }

@@ -6,7 +6,7 @@ description: What a Tylix app protects by default, on Node, Rust and Go, and the
 Every backend sends the same security headers and applies the same limits. Most of this needs nothing from you; this page says what is on, and what you can turn on.
 
 > [!NOTE]
-> **3.3.1 fixes security problems.** If your app runs an older version, [upgrade](/docs/upgrading#from-32-to-33) first. What it fixes is under [Security releases](#security-releases).
+> **3.3.1 and 3.3.2 fix security problems.** If your app runs an older version, [upgrade](/docs/upgrading#from-32-to-33) first. What they fix is under [Security releases](#security-releases).
 
 ## Content-Security-Policy
 
@@ -42,10 +42,10 @@ Run `npx tylix build` after you upgrade. Pages built by 3.1 or earlier keep the 
 <figure>{{@html trusted(chart.svg)}}</figure>
 ```
 
-`sanitizeHtml()` keeps text markup: headings, paragraphs, lists, links, images, tables and code. Scripts, event attributes, styles, classes, embeds and links such as `javascript:` go. Links to other sites get `rel="nofollow ugc noopener"`. Both functions are there in a page's and a layout's template, without an import, and give the same result on the server and in the browser.
+`sanitizeHtml()` keeps text markup: headings, paragraphs, lists, links, images, tables and code. Scripts, event attributes, styles, classes, embeds and links such as `javascript:` go. Links to other sites get `rel="nofollow ugc noopener"`. Both functions are there in every template, without an import, and give the same result on the server and in the browser.
 
-> [!WARNING]
-> Up to 3.3.1 they are missing in **components**: the place stays empty, and the browser console says `sanitizeHtml is not a function`. Call the function in the page and pass the result on: `<Article html="{{ sanitizeHtml(post.body) }}" />`. The component then writes `{{@html html}}`, and the warning of `npx tylix check` for that line is harmless.
+> [!NOTE]
+> Before 3.3.2 they are missing in **components**: the place stays empty, and the browser console says `sanitizeHtml is not a function`. Upgrade, and run `npx tylix build`.
 
 `npx tylix check`, `npx tylix dev` and the editor warn about a `{{@html}}` with neither. It is a warning, so nothing fails.
 
@@ -181,6 +181,8 @@ Starts any Tylix server with a database connection that refuses writes, for a mi
 ## Security releases
 
 Fixes go into the newest version, so stay on it. All packages, crates and modules are released together.
+
+**3.3.2**, 24 December 2026. The login page of new apps could send someone to another site after they logged in, through a prepared `?next=` link with a tab in it. The upgrade fixes Angular apps. In any other app the check is in a file of your own, so [make the change there yourself](/docs/upgrading#the-login-page-in-332).
 
 **3.3.1**, 24 December 2026. Upgrade with [these steps](/docs/upgrading#from-32-to-33). The most important fixes:
 

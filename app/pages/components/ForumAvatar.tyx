@@ -1,0 +1,23 @@
+component ForumAvatar
+
+// Initials on a colour that stays the same for a person.
+
+props
+  name: string
+  seed: number
+
+computed
+  initials() {
+    const words = this.name.trim().split(/\s+/)
+    const first = Array.from(words[0] ?? "")[0] ?? "?"
+    const last = words.length > 1 ? Array.from(words[words.length - 1])[0] : ""
+    return (first + last).toUpperCase()
+  }
+
+  tone() {
+    const tones = ["--tx-link", "--tx-mint", "--tx-peach", "--tx-aqua", "--tx-coral", "--tx-signal"]
+    return `var(${tones[(this.seed or 0) % tones.length]})`
+  }
+
+template
+  <span class="fm-avatar" style:--fm-tone="{{ tone }}" aria-hidden="true">{{ initials }}</span>

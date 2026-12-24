@@ -330,7 +330,7 @@ template
 
 ## Calling the API
 
-Pages have `useApi(url, options)` plus the shorthands `getApi`, `postApi`, `putApi` and `deleteApi`. Each returns `{ ok, status, data, error }` and never throws, and the session refreshes itself when the access token expires.
+Pages have `useApi(url, options)` plus the shorthands `getApi`, `postApi`, `putApi` and `deleteApi`. Each returns `{ ok, status, data, error }` and never throws.
 
 ```tyx
 const result = await useApi("/api/me")
@@ -339,6 +339,12 @@ if result.ok {
 } else if result.status is 401 {
   window.location.href = "/login"
 }
+```
+
+A signed-in visitor stays signed in: when the access token has run out, `useApi` renews the session and sends the request again, so a 401 means there is no session left. (Before 3.3.2 it didn't, and people were signed out after 15 minutes.) If a 401 of your API means something else, turn that off:
+
+```tyx
+const result = await useApi("/api/vault/open", { method: "POST", body: { pin: this.pin }, refresh: false })
 ```
 
 > [!TIP]

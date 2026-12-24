@@ -64,6 +64,44 @@ props
 
 `{{ post.titel }}` is then an error in the editor, `npx tylix dev` and `npx tylix check`. `array` alone is a list of anything, and `Object` is any object.
 
+### Passing an action
+
+Give a component an action by its name, without calling it. The component calls it like one of its own, with arguments, and gets what it returns:
+
+```tyx
+<ReplyBox onSave="{{ saveReply }}" />
+```
+
+```tyx title="ReplyBox.tyx"
+component ReplyBox
+
+props
+  onSave: Function
+  onCancel: Function
+
+state
+  text: ""
+  error: ""
+
+action
+  async send() {
+    const result = await this.onSave(this.text)
+    this.error = result.ok ? "" : result.error
+  }
+
+template
+  <textarea aria-label="Your reply" bind:value="{{ text }}"></textarea>
+  <button onclick="{{ send() }}">Reply</button>
+{{#if onCancel}}
+  <button onclick="{{ onCancel() }}">Cancel</button>
+{{/if}}
+{{#if error}}
+  <p role="alert">{{ error }}</p>
+{{/if}}
+```
+
+Inside `saveReply`, `this` is still the page. A prop you leave out, like `onCancel` here, is empty. Before 3.3.2 the prop's name had to start with `on`, or `this` was the component.
+
 ## Cleaning up
 
 A component inside an `{{#if}}` or an `{{#each}}` row is removed when the condition turns false or its item leaves the list. Anything its `onMount` started keeps running unless you stop it: return a function from `onMount`, or put the code in `onDestroy`.

@@ -23,7 +23,8 @@ computed
       { slug: "js/database", anchor: "", page: "Database & ORM", heading: "", section: "Tylix JS · Data & auth", snippet: "Models, queries and six database drivers." },
       { slug: "frameworks", anchor: "", page: "Choose a framework", heading: "", section: "Getting started", snippet: "Tylix JS, Tylix Rust and Tylix Go, side by side." },
       { slug: "tinker", anchor: "", page: "Tinker", heading: "", section: "Tooling", snippet: "A prompt with your models, routes and jobs." },
-      { slug: "cli", anchor: "", page: "CLI", heading: "", section: "Tooling", snippet: "Every tylix command." }
+      { slug: "cli", anchor: "", page: "CLI", heading: "", section: "Tooling", snippet: "Every tylix command." },
+      { slug: "", href: "/forum", anchor: "", page: "Forum", heading: "", section: "Community", snippet: "Ask a question, show what you built, suggest an idea." }
     ]
   }
 

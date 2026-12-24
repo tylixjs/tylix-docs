@@ -1,0 +1,17 @@
+component ForumAccount
+
+// Who is signed in, at the top of the forum's pages.
+
+uses
+  Auth
+
+template
+  <div class="flex items-center gap-4 text-[13px] text-muted min-h-[1.25rem]">
+{{#if Auth.user}}
+    <span>Signed in as <a href="/account" class="font-medium text-ink hover:underline underline-offset-2">{{ Auth.user.name }}</a></span>
+    <button type="button" class="fm-act" onclick="{{ Auth.logout() }}">Log out</button>
+{{#else if not Auth.loading}}
+    <a href="{{ Auth.loginUrl() }}" class="tx-link">Log in</a>
+    <a href="{{ `/register?next=${encodeURIComponent('/forum')}` }}" class="tx-link">Create an account</a>
+{{/if}}
+  </div>

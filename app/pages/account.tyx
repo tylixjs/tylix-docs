@@ -1,0 +1,89 @@
+page Account
+
+import { IconArrowLeft } from "tylix-icons"
+import PageLoading from "./components/PageLoading"
+
+title "Your account · Tylix"
+
+head
+  <meta name="robots" content="noindex">
+
+uses
+  Auth
+
+state
+  name: ""
+  error: ""
+  saved: false
+  saving: false
+
+watch
+  Auth.user(user) {
+    this.name = user?.name ?? ""
+  }
+
+action
+  async save() {
+    if this.saving {
+      return null
+    }
+    this.error = ""
+    this.saved = false
+    this.saving = true
+    const result = await useApi("/api/forum/me", { method: "PUT", body: { name: this.name } })
+    this.saving = false
+    if result.ok {
+      this.name = result.data.user.name
+      this.saved = true
+    } else {
+      this.error = result.error
+    }
+  }
+
+  async logoutEverywhere() {
+    const result = await useApi("/api/auth/logout-all", { method: "POST" })
+    if result.ok {
+      window.location.href = "/login"
+    } else {
+      this.error = result.error
+    }
+  }
+
+onMount
+  {
+    this.name = Auth.user?.name ?? ""
+  }
+
+template
+  <div class="tx-container max-w-xl py-14 sm:py-16">
+    <a href="/forum" class="inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink"><IconArrowLeft class="w-4 h-4" /> Forum</a>
+    <h1 class="mt-3 text-3xl font-semibold tracking-tight text-ink">Your account</h1>
+{{#if Auth.loading}}
+    <div class="mt-10"><PageLoading label="Loading" compact="{{ true }}" /></div>
+{{#else if not Auth.user}}
+    <p class="mt-4 text-[15px] text-muted">You're not logged in. <a href="{{ Auth.loginUrl() }}" class="tx-link">Log in</a></p>
+{{#else}}
+    <form class="mt-8" onsubmit.prevent="{{ save() }}">
+      <label for="name" class="tx-label">Name</label>
+      <input id="name" type="text" class="tx-input" maxlength="40" autocomplete="nickname" bind:value="{{ name }}" required />
+      <p class="mt-1.5 text-[13px] text-muted">Everyone sees it next to your posts, the old ones too.</p>
+{{#if error}}
+      <p role="alert" class="tx-field-error">{{ error }}</p>
+{{/if}}
+      <div class="mt-4 flex items-center gap-3">
+        <button type="submit" class="tx-btn tx-btn-primary tx-btn-sm" disabled="{{ saving }}">{{ saving ? "Saving…" : "Save" }}</button>
+{{#if saved}}
+        <span role="status" class="text-sm text-mint">Saved</span>
+{{/if}}
+      </div>
+    </form>
+    <section class="mt-10 border-t border-line pt-8">
+      <h2 class="text-base font-semibold text-ink">Signing in</h2>
+      <p class="mt-1 text-sm leading-relaxed text-muted">To change your password, <a href="/forgot-password" class="tx-link">ask for a link by email</a>.</p>
+      <div class="mt-4 flex flex-wrap gap-3">
+        <button type="button" class="tx-btn tx-btn-outline tx-btn-sm" onclick="{{ Auth.logout() }}">Log out</button>
+        <button type="button" class="tx-btn tx-btn-outline tx-btn-sm" onclick="{{ logoutEverywhere() }}">Log out on every device</button>
+      </div>
+    </section>
+{{/if}}
+  </div>

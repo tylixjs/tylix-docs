@@ -6,7 +6,7 @@ description: Moving an app to the newest Tylix 3, to 3.0 from 2.x, or to 2.x fro
 ## From 3.2 to 3.3
 
 ```bash
-npm install @tylix/cli@^3.3.1 @tylix/core@^3.3.1 @tylix/compiler@^3.3.1 @tylix/orm@^3.3.1 @tylix/auth@^3.3.1 @tylix/shared@^3.3.1
+npm install @tylix/cli@^3.3.2 @tylix/core@^3.3.2 @tylix/compiler@^3.3.2 @tylix/orm@^3.3.2 @tylix/auth@^3.3.2 @tylix/shared@^3.3.2
 npx tylix check
 npx tylix make:auth && npx tylix migrate   # in an app with authentication, for two-factor sign-in
 npx tylix build
@@ -15,7 +15,7 @@ npx tylix build
 Upgrade every other `@tylix/*` package you use too. As before, `make:auth` writes the auth controller again: commit first, and put your own changes back. Without the new table, two-factor sign-in is off and everything else works.
 
 > [!WARNING]
-> **3.3.1 fixes security problems** in most packages, on Node, Rust and Go. Some need no sign-in. Upgrade also if you skip the rest of 3.3 for now. See [Security releases](/docs/security#security-releases).
+> **3.3.1 fixes security problems** in most packages, on Node, Rust and Go. Some need no sign-in. Upgrade also if you skip the rest of 3.3 for now. 3.3.2 fixes one more, in the login page of new apps, and in an existing app [you make that change yourself](#the-login-page-in-332). See [Security releases](/docs/security#security-releases).
 
 What may need a change in 3.3:
 
@@ -32,19 +32,43 @@ What may need a change in 3.3.1:
 - **MongoDB.** `find()`, `update()`, `delete()` and `updateWhere()` compare with the value you pass. Instead of `{ $gt: 18 }`, write `where("age", ">", 18)`.
 - **Excel files with very wide, almost empty rows** are refused. Raise `maxCells` for files you trust. It now counts the cells of `.csv` files too.
 
+What may need a change in 3.3.2:
+
+- **Times in MySQL, MariaDB, PostgreSQL and CockroachDB**, when the server isn't in UTC. Tylix always wrote UTC, but read it back in the server's time zone. Now both are UTC, and models, sessions and links in emails come out right. Rows your app wrote with SQL of its own and a `Date` as the parameter were saved in local time, so they will read shifted. A `DATE` column is midnight UTC: format it with `timeZone: "UTC"`. See [Dates and times](/docs/js/database#dates-and-times).
+- **`useApi` in `.tyx` pages** renews the session when the answer is a 401, and sends the request again. If a 401 of your API means something else, pass [`refresh: false`](/docs/pages#calling-the-api).
+
 In a Rust app, take the crates by version instead of from `main` in `server/Cargo.toml`, run `cargo update` in `server/` and deploy again. `npx tylix doctor` says which version belongs to your packages:
 
 ```toml title="server/Cargo.toml"
 [dependencies]
-tylix = { git = "https://github.com/tylixjs/tylix", tag = "v3.3.1" }
+tylix = { git = "https://github.com/tylixjs/tylix", tag = "v3.3.2" }
 
 [build-dependencies]
-tylix-pages = { git = "https://github.com/tylixjs/tylix", tag = "v3.3.1" }
+tylix-pages = { git = "https://github.com/tylixjs/tylix", tag = "v3.3.2" }
 ```
 
 In a Go app, run `go get go.tylix.dev@main` in `server/` and deploy again.
 
 New and worth a look: [two-factor sign-in](/docs/js/authentication#two-factor), [file uploads](/docs/uploads), [tracing](/docs/monitoring#traces), [read replicas](/docs/js/database#read-replicas) and an [OpenAPI document](/docs/js/typed-api-client#openapi) of your API.
+
+### The login page in 3.3.2
+
+`/login?next=/some/page` goes on to that page after logging in. The check that it is a page of your own site missed one case, a path with a tab in it, so a prepared link could send someone to another site. The login page is a file of your app, so the upgrade can't change it. Angular apps need nothing: there the check is in `@tylix/angular`.
+
+In a React, Vue or Svelte app, change `nextPath()` in `app/views/router.js` (or `router.ts`):
+
+```js title="app/views/router.js" {2,3}
+const value = Array.isArray(next) ? next[0] : next
+const path = typeof value === 'string' ? value.replace(/[\t\r\n]/g, '') : ''
+if (path.startsWith('/') && !path.startsWith('//') && !path.startsWith('/\\')) return path
+return '/dashboard'
+```
+
+In a `.tyx` app made with 3.3.0 or 3.3.1, change one line in `app/pages/Login.tyx`. Older ones don't read `next`:
+
+```tyx title="app/pages/Login.tyx"
+const next = (query.get("next") ?? "").replace(/[\t\r\n]/g, "")
+```
 
 ## From 3.1 to 3.2
 

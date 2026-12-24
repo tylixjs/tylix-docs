@@ -1,0 +1,290 @@
+page ForumTopic
+
+// A topic and its replies. The address is /forum/<id>-<title>; only the id counts.
+
+import { IconArrowLeft, IconArrowRight, IconCheckCircle, IconLockClosed, IconPin } from "tylix-icons"
+import ForumAccount from "../components/ForumAccount"
+import ForumEditor from "../components/ForumEditor"
+import ForumPost from "../components/ForumPost"
+
+title "{{ thread.ok ? thread.data.title + ' · ' : '' }}Tylix forum"
+
+head
+{{#if thread.ok}}
+  <meta name="description" content="{{ thread.data.excerpt }}">
+  <meta property="og:title" content="{{ thread.data.title }}">
+  <meta property="og:type" content="article">
+{{/if}}
+
+props
+  topic: string
+
+uses
+  Auth
+
+search
+  page: { type: 'integer', default: 1, min: 1 }
+
+state
+  // What is being edited: "topic", a reply's id, or nothing.
+  editing(any): null
+  title: ""
+  // The delete button that was pressed once: "topic", a reply's id, or nothing.
+  confirming(any): null
+  error: ""
+
+load
+  thread: `/api/forum/topics/${encodeURIComponent(String(this.topic).split("-")[0])}?page=${this.search.page}`
+
+computed
+  t() {
+    return this.thread.data
+  }
+
+  moderator() {
+    return Boolean(Auth.user?.moderator)
+  }
+
+  mine() {
+    return Boolean(Auth.user) and Auth.user.id is this.t.author.id
+  }
+
+  // The author, while the topic is open, and moderators.
+  canManage() {
+    return this.moderator or (this.mine and not this.t.locked)
+  }
+
+  category() {
+    return this.t.categories.find((c) => c.id is this.t.category)?.name ?? this.t.category
+  }
+
+action
+  canEdit(reply) {
+    return this.moderator or (Boolean(Auth.user) and Auth.user.id is reply.author.id and not this.t.locked)
+  }
+
+  pageUrl(page) {
+    return page > 1 ? `${this.t.url}?page=${page}` : this.t.url
+  }
+
+  // A change that isn't text: shows what went wrong, or the topic as it is now.
+  async change(path, method, body = null) {
+    this.error = ""
+    this.confirming = null
+    const result = await useApi(`/api/forum/${path}`, body ? { method, body } : { method })
+    if result.ok {
+      await this.thread.refresh()
+    } else {
+      this.error = result.status is 401 ? "You're signed out. Log in and try again." : result.error
+    }
+    return result
+  }
+
+  startEditing(what) {
+    this.error = ""
+    this.title = this.t.title
+    this.editing = what
+  }
+
+  stopEditing() {
+    this.editing = null
+  }
+
+  async saveTopic(text) {
+    const result = await useApi(`/api/forum/topics/${this.t.id}`, {
+      method: "PUT",
+      body: { title: this.title, category: this.t.category, body: text }
+    })
+    this.error = result.data?.errors?.title?.[0] ?? ""
+    if result.ok {
+      history.replaceState(history.state, "", result.data.url + window.location.search)
+      await this.thread.refresh()
+      this.editing = null
+    }
+    return result
+  }
+
+  async saveReply(id, text) {
+    const result = await useApi(`/api/forum/replies/${id}`, { method: "PUT", body: { body: text } })
+    if result.ok {
+      await this.thread.refresh()
+      this.editing = null
+    }
+    return result
+  }
+
+  async sendReply(text) {
+    const result = await useApi(`/api/forum/topics/${this.t.id}/replies`, { method: "POST", body: { body: text } })
+    if result.ok {
+      if result.data.page is this.t.page {
+        await this.thread.refresh()
+        this.goTo(`reply-${result.data.id}`)
+      } else {
+        window.location.href = `${this.pageUrl(result.data.page)}#reply-${result.data.id}`
+      }
+    }
+    return result
+  }
+
+  // The first press asks, the second deletes.
+  async remove(what) {
+    if this.confirming is not what {
+      this.confirming = what
+      return null
+    }
+    if what is "topic" {
+      this.error = ""
+      this.confirming = null
+      const result = await useApi(`/api/forum/topics/${this.t.id}`, { method: "DELETE" })
+      if result.ok {
+        window.location.href = "/forum"
+      } else {
+        this.error = result.error
+      }
+      return null
+    }
+    await this.change(`replies/${what}`, "DELETE")
+  }
+
+  goTo(id) {
+    requestAnimationFrame(() => {
+      document.getElementById(id)?.scrollIntoView({ block: "start" })
+    })
+  }
+
+onMount
+  {
+    if this.thread.ok {
+      // The title may have changed since the link was made.
+      if window.location.pathname is not this.t.url {
+        history.replaceState(history.state, "", this.t.url + window.location.search + window.location.hash)
+      }
+      // The browser looked for the reply before the page was there.
+      if /^#reply-\d+$/.test(window.location.hash) {
+        this.goTo(window.location.hash.slice(1))
+      }
+    }
+  }
+
+template
+  <div class="tx-container max-w-3xl py-14 sm:py-16">
+    <ForumAccount />
+    <a href="/forum" class="mt-6 inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink"><IconArrowLeft class="w-4 h-4" /> Forum</a>
+
+{{#if thread.status is 404}}
+    <h1 class="mt-3 text-3xl font-semibold tracking-tight text-ink">This topic isn't here</h1>
+    <p class="mt-3 text-[15px] text-muted">It may have been deleted. <a href="/forum" class="tx-link">See the latest topics</a>.</p>
+{{#else if not thread.ok and not t?.id}}
+    <h1 class="mt-3 text-3xl font-semibold tracking-tight text-ink">This topic can't be loaded right now</h1>
+    <p class="mt-3 text-[15px] text-muted">{{ thread.error }}</p>
+    <button type="button" class="tx-btn tx-btn-outline tx-btn-sm mt-5" onclick="{{ thread.refresh() }}">Try again</button>
+{{#else}}
+    <h1 class="mt-3 text-2xl sm:text-3xl font-semibold leading-tight tracking-tight text-ink [overflow-wrap:anywhere]">{{ t.title }}</h1>
+    <p class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px] text-muted">
+      <a href="{{ `/forum?category=${t.category}` }}" class="tx-link">{{ category }}</a>
+      <span>{{ t.replies }} {{ t.replies is 1 ? "reply" : "replies" }}</span>
+{{#if t.solution}}
+      <a href="{{ `${pageUrl(t.solution.page)}#reply-${t.solution.id}` }}" class="inline-flex items-center gap-1 font-medium text-mint hover:underline underline-offset-2"><IconCheckCircle class="w-4 h-4" /> Solved: go to the answer</a>
+{{/if}}
+{{#if t.pinned}}
+      <span class="inline-flex items-center gap-1"><IconPin class="w-4 h-4" /> Pinned</span>
+{{/if}}
+{{#if t.locked}}
+      <span class="inline-flex items-center gap-1"><IconLockClosed class="w-4 h-4" /> Locked</span>
+{{/if}}
+    </p>
+
+{{#if error}}
+    <p role="alert" class="tx-alert tx-alert-error mt-5">{{ error }}</p>
+{{/if}}
+
+{{#if moderator}}
+    <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 tx-well px-4 py-2.5" role="group" aria-label="Moderate this topic">
+      <button type="button" class="fm-act" onclick="{{ change(`topics/${t.id}/moderate`, 'POST', { pinned: not t.pinned }) }}">{{ t.pinned ? "Unpin" : "Pin" }}</button>
+      <button type="button" class="fm-act" onclick="{{ change(`topics/${t.id}/moderate`, 'POST', { locked: not t.locked }) }}">{{ t.locked ? "Unlock" : "Lock" }}</button>
+      <label class="flex items-center gap-2 text-[13px] text-muted">Category
+        <select class="rounded-md border border-line-strong bg-canvas px-2 py-1 text-[13px] text-ink" onchange="{{ change(`topics/${t.id}/moderate`, 'POST', { category: event.target.value }) }}">
+{{#each c in t.categories key c.id}}
+          <option value="{{ c.id }}" selected="{{ c.id is t.category }}">{{ c.name }}</option>
+{{/each}}
+        </select>
+      </label>
+    </div>
+{{/if}}
+
+    <div class="mt-7 space-y-4">
+{{#if t.page is 1}}
+      <ForumPost anchor="post" author="{{ t.author }}" created="{{ t.created_at }}" edited="{{ t.edited_at }}">
+{{#if editing is "topic"}}
+        <label for="edit-title" class="tx-label">Title</label>
+        <input id="edit-title" type="text" class="tx-input mb-4" maxlength="140" bind:value="{{ title }}" />
+        <ForumEditor label="Text" button="Save" value="{{ t.body }}" onSave="{{ saveTopic }}" onCancel="{{ stopEditing }}" />
+{{#else}}
+        <div class="doc">{{@html trusted(t.html)}}</div>
+{{/if}}
+        <div slot="actions">
+{{#if canManage and editing is not "topic"}}
+          <div class="mt-5 flex flex-wrap gap-5">
+            <button type="button" class="fm-act" onclick="{{ startEditing('topic') }}">Edit</button>
+{{#if moderator or t.replies is 0}}
+            <button type="button" class="fm-act is-danger" class:is-asking="{{ confirming is 'topic' }}" onclick="{{ remove('topic') }}" onblur="{{ confirming = null }}">{{ confirming is "topic" ? "Delete this topic?" : "Delete" }}</button>
+{{/if}}
+          </div>
+{{/if}}
+        </div>
+      </ForumPost>
+{{#else}}
+      <p class="text-sm"><a href="{{ t.url }}" class="tx-link">Read the topic from the start</a></p>
+{{/if}}
+
+{{#each reply in t.posts key reply.id}}
+      <ForumPost anchor="{{ `reply-${reply.id}` }}" author="{{ reply.author }}" created="{{ reply.created_at }}" edited="{{ reply.edited_at }}" solution="{{ reply.solution }}">
+{{#if editing is reply.id}}
+        <ForumEditor label="Your reply" button="Save" value="{{ reply.body }}" onSave="{{ (text) => saveReply(reply.id, text) }}" onCancel="{{ stopEditing }}" />
+{{#else}}
+        <div class="doc">{{@html trusted(reply.html)}}</div>
+{{/if}}
+        <div slot="actions">
+{{#if editing is not reply.id and (canManage or canEdit(reply))}}
+          <div class="mt-5 flex flex-wrap gap-5">
+{{#if canManage}}
+            <button type="button" class="fm-act" onclick="{{ change(`topics/${t.id}/solution`, 'POST', { reply_id: reply.solution ? null : reply.id }) }}">{{ reply.solution ? "Not the answer after all" : "This solved it" }}</button>
+{{/if}}
+{{#if canEdit(reply)}}
+            <button type="button" class="fm-act" onclick="{{ startEditing(reply.id) }}">Edit</button>
+            <button type="button" class="fm-act is-danger" class:is-asking="{{ confirming is reply.id }}" onclick="{{ remove(reply.id) }}" onblur="{{ confirming = null }}">{{ confirming is reply.id ? "Delete this reply?" : "Delete" }}</button>
+{{/if}}
+          </div>
+{{/if}}
+        </div>
+      </ForumPost>
+{{/each}}
+    </div>
+
+{{#if t.pages > 1}}
+    <nav class="mt-6 flex items-center justify-between text-sm" aria-label="Pages">
+{{#if t.page > 1}}
+      <a href="{{ pageUrl(t.page - 1) }}" class="tx-link inline-flex items-center gap-1.5" rel="prev"><IconArrowLeft class="w-4 h-4" /> Earlier</a>
+{{#else}}
+      <span></span>
+{{/if}}
+      <span class="text-muted">Page {{ t.page }} of {{ t.pages }}</span>
+{{#if t.page < t.pages}}
+      <a href="{{ pageUrl(t.page + 1) }}" class="tx-link inline-flex items-center gap-1.5" rel="next">Later <IconArrowRight class="w-4 h-4" /></a>
+{{#else}}
+      <span></span>
+{{/if}}
+    </nav>
+{{/if}}
+
+    <section class="mt-10 border-t border-line pt-8" aria-label="Reply">
+{{#if t.locked and not moderator}}
+      <p class="text-sm text-muted">This topic is locked, so it takes no more replies.</p>
+{{#else if Auth.user}}
+      <ForumEditor label="Your reply" button="Reply" draft="{{ `reply-${t.id}` }}" onSave="{{ sendReply }}" />
+{{#else if not Auth.loading}}
+      <p class="text-[15px] text-muted"><a href="{{ Auth.loginUrl() }}" class="tx-link">Log in</a> or <a href="{{ `/register?next=${encodeURIComponent(t.url)}` }}" class="tx-link">create an account</a> to reply.</p>
+{{/if}}
+    </section>
+{{/if}}
+  </div>

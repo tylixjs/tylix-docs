@@ -347,7 +347,7 @@ template
 {{#if doc.description}}
           <p class="mt-4 text-lg leading-relaxed text-muted">{{ doc.description }}</p>
 {{/if}}
-          <div class="doc mt-9">{{@html doc.html}}</div>
+          <div class="doc mt-9">{{@html trusted(doc.html)}}</div>
 
           <div class="mt-16 pt-6 border-t border-line flex flex-wrap items-center justify-between gap-3 text-sm">
             <a href="{{ doc.editUrl }}" class="inline-flex items-center gap-1.5 text-muted hover:text-ink transition-colors" target="_blank" rel="noopener noreferrer">

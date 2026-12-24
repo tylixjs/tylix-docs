@@ -276,11 +276,12 @@ interface SitePage {
 }
 
 const SITE_PAGES: SitePage[] = [
-    { file: "whats-new.tyx", href: "/whats-new", page: "What's new", section: "Release notes", description: "3.3: two-factor sign-in, file uploads, tracing, read replicas, OpenAPI and the security fixes of 3.3.1. 3.2: kept and prerendered pages, a stricter policy, passkeys and a safer Tinker. 3.0: one router on every backend, the router engine for client navigation, nested layouts and route groups, route rules, sitemaps and locale prefixes." },
+    { file: "whats-new.tyx", href: "/whats-new", page: "What's new", section: "Release notes", description: "3.3: two-factor sign-in, file uploads, tracing, read replicas, OpenAPI, the security fixes of 3.3.1 and the fixes of 3.3.2. 3.2: kept and prerendered pages, a stricter policy, passkeys and a safer Tinker. 3.0: one router on every backend, the router engine for client navigation, nested layouts and route groups, route rules, sitemaps and locale prefixes." },
     { file: "Tinker.tyx", href: "/tinker", page: "Tylix Tinker", section: "Tools", description: "A prompt inside your app with its models, routes and jobs loaded, safe to open on production." },
     { file: "Auth.tyx", href: "/auth", page: "Tylix Auth", section: "Packages", description: "Sessions, password hashing, social sign-in, two-factor and rate limits for any JavaScript framework." },
     { file: "Permissions.tyx", href: "/permissions", page: "Roles & permissions", section: "Packages", description: "Roles, wildcards, inheritance, denies, teams and expiring grants, checked on the server and in the browser." },
     { file: "Documents.tyx", href: "/documents", page: "PDF & Excel", section: "Packages", description: "Invoices, reports and spreadsheets from plain objects, with a live demo in the browser." },
+    { file: "forum/Index.tyx", href: "/forum", page: "Forum", section: "Community", description: "Ask a question about Tylix, show what you built, suggest an idea, and get help from other people." },
 ];
 
 const siteCache = new Map<string, { mtimeMs: number; sections: { id: string; heading: string; text: string }[] }>();

@@ -1,0 +1,261 @@
+{
+  "version": 1,
+  "routes": {
+    "POST /api/forum/topics": [
+      {
+        "field": "title",
+        "rules": [
+          {
+            "rule": "required",
+            "message": "Give your topic a title."
+          },
+          {
+            "rule": "isString"
+          },
+          {
+            "rule": "minLength",
+            "value": 8,
+            "message": "Use at least 8 characters, so people can tell what it's about."
+          },
+          {
+            "rule": "maxLength",
+            "value": 140,
+            "message": "Keep the title under 140 characters."
+          }
+        ]
+      },
+      {
+        "field": "category",
+        "rules": [
+          {
+            "rule": "required",
+            "message": "Choose a category."
+          },
+          {
+            "rule": "oneOf",
+            "value": [
+              "help",
+              "show",
+              "ideas",
+              "announcements"
+            ],
+            "message": "Choose a category."
+          }
+        ]
+      },
+      {
+        "field": "body",
+        "rules": [
+          {
+            "rule": "required",
+            "message": "Write something first."
+          },
+          {
+            "rule": "isString"
+          },
+          {
+            "rule": "maxLength",
+            "value": 20000,
+            "message": "Keep it under 20,000 characters."
+          }
+        ]
+      }
+    ],
+    "PUT /api/forum/topics/:id": [
+      {
+        "field": "title",
+        "rules": [
+          {
+            "rule": "required",
+            "message": "Give your topic a title."
+          },
+          {
+            "rule": "isString"
+          },
+          {
+            "rule": "minLength",
+            "value": 8,
+            "message": "Use at least 8 characters, so people can tell what it's about."
+          },
+          {
+            "rule": "maxLength",
+            "value": 140,
+            "message": "Keep the title under 140 characters."
+          }
+        ]
+      },
+      {
+        "field": "category",
+        "rules": [
+          {
+            "rule": "required",
+            "message": "Choose a category."
+          },
+          {
+            "rule": "oneOf",
+            "value": [
+              "help",
+              "show",
+              "ideas",
+              "announcements"
+            ],
+            "message": "Choose a category."
+          }
+        ]
+      },
+      {
+        "field": "body",
+        "rules": [
+          {
+            "rule": "required",
+            "message": "Write something first."
+          },
+          {
+            "rule": "isString"
+          },
+          {
+            "rule": "maxLength",
+            "value": 20000,
+            "message": "Keep it under 20,000 characters."
+          }
+        ]
+      }
+    ],
+    "POST /api/forum/topics/:id/replies": [
+      {
+        "field": "body",
+        "rules": [
+          {
+            "rule": "required",
+            "message": "Write something first."
+          },
+          {
+            "rule": "isString"
+          },
+          {
+            "rule": "maxLength",
+            "value": 20000,
+            "message": "Keep it under 20,000 characters."
+          }
+        ]
+      }
+    ],
+    "POST /api/forum/topics/:id/solution": [
+      {
+        "field": "reply_id",
+        "rules": [
+          {
+            "rule": "nullable"
+          },
+          {
+            "rule": "isInteger"
+          }
+        ]
+      }
+    ],
+    "POST /api/forum/topics/:id/moderate": [
+      {
+        "field": "pinned",
+        "rules": [
+          {
+            "rule": "nullable"
+          },
+          {
+            "rule": "isBoolean"
+          }
+        ]
+      },
+      {
+        "field": "locked",
+        "rules": [
+          {
+            "rule": "nullable"
+          },
+          {
+            "rule": "isBoolean"
+          }
+        ]
+      },
+      {
+        "field": "category",
+        "rules": [
+          {
+            "rule": "nullable"
+          },
+          {
+            "rule": "oneOf",
+            "value": [
+              "help",
+              "show",
+              "ideas",
+              "announcements"
+            ],
+            "message": "Choose a category."
+          }
+        ]
+      }
+    ],
+    "PUT /api/forum/replies/:id": [
+      {
+        "field": "body",
+        "rules": [
+          {
+            "rule": "required",
+            "message": "Write something first."
+          },
+          {
+            "rule": "isString"
+          },
+          {
+            "rule": "maxLength",
+            "value": 20000,
+            "message": "Keep it under 20,000 characters."
+          }
+        ]
+      }
+    ],
+    "POST /api/forum/preview": [
+      {
+        "field": "body",
+        "rules": [
+          {
+            "rule": "required",
+            "message": "Write something first."
+          },
+          {
+            "rule": "isString"
+          },
+          {
+            "rule": "maxLength",
+            "value": 20000,
+            "message": "Keep it under 20,000 characters."
+          }
+        ]
+      }
+    ],
+    "PUT /api/forum/me": [
+      {
+        "field": "name",
+        "rules": [
+          {
+            "rule": "required",
+            "message": "Enter a name."
+          },
+          {
+            "rule": "isString"
+          },
+          {
+            "rule": "minLength",
+            "value": 2,
+            "message": "Use at least 2 characters."
+          },
+          {
+            "rule": "maxLength",
+            "value": 40,
+            "message": "Keep it under 40 characters."
+          }
+        ]
+      }
+    ]
+  }
+}

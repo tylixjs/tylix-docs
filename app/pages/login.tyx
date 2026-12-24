@@ -1,0 +1,123 @@
+page Login
+
+import OAuthButtons from "./components/OAuthButtons"
+
+title "Log in · Tylix"
+
+head
+  <meta name="robots" content="noindex">
+
+uses
+  Auth
+
+state
+  email: ""
+  password: ""
+  remember: true
+  // The second step, for an account with two-factor sign-in.
+  needsCode: false
+  code: ""
+  error: ""
+  // The password was right, the address isn't verified yet.
+  unverified: false
+  resent: false
+  submitting: false
+  next: "/forum"
+
+action
+  done(result) {
+    if result.ok and result.data.twoFactor {
+      this.needsCode = true
+    } else if result.ok {
+      window.location.href = this.next
+      return null
+    } else {
+      this.error = result.error
+      this.unverified = result.data?.code is "EMAIL_NOT_VERIFIED"
+    }
+    this.submitting = false
+  }
+
+  async submit() {
+    if this.submitting {
+      return null
+    }
+    this.error = ""
+    this.unverified = false
+    this.resent = false
+    this.submitting = true
+    this.done(await Auth.login(this.email, this.password, this.remember))
+  }
+
+  async submitCode() {
+    if this.submitting {
+      return null
+    }
+    this.error = ""
+    this.submitting = true
+    const result = await Auth.loginWithCode(this.code)
+    // The step ran out: start over with the password.
+    if result.status is 400 {
+      this.needsCode = false
+    }
+    this.code = ""
+    this.done(result)
+  }
+
+  async resend() {
+    const result = await useApi("/api/auth/resend-verification", { method: "POST", body: { email: this.email } })
+    this.resent = result.ok
+    if not result.ok {
+      this.error = result.error
+    }
+  }
+
+onMount
+  {
+    this.next = Auth.nextPage()
+    this.needsCode = new URLSearchParams(window.location.search).has("two_factor")
+  }
+
+template
+  <div class="tx-container py-16 sm:py-20">
+    <div class="mx-auto w-full max-w-[25rem]">
+      <h1 class="text-2xl font-semibold tracking-tight text-ink">Log in</h1>
+      <p class="mt-2 mb-7 text-sm text-muted">{{ needsCode ? "Enter the code from your authenticator app, or a recovery code." : "To post in the Tylix forum. Reading needs no account." }}</p>
+
+{{#if error}}
+      <div role="alert" class="tx-alert tx-alert-error mb-5">
+        <p>{{ error }}</p>
+{{#if unverified and not resent}}
+        <button type="button" class="mt-1.5 font-medium underline underline-offset-2" onclick="{{ resend() }}">Send the link again</button>
+{{/if}}
+      </div>
+{{/if}}
+{{#if resent}}
+      <p role="status" class="tx-alert tx-alert-ok mb-5">A new link is on its way to {{ email }}.</p>
+{{/if}}
+
+{{#if needsCode}}
+      <form onsubmit.prevent="{{ submitCode() }}">
+        <label for="code" class="tx-label">Code</label>
+        <input id="code" name="code" type="text" autocomplete="one-time-code" class="tx-input" bind:value="{{ code }}" required />
+        <button type="submit" class="tx-btn tx-btn-primary tx-btn-block mt-5" disabled="{{ submitting }}">{{ submitting ? "Checking…" : "Continue" }}</button>
+      </form>
+{{#else}}
+      <OAuthButtons returnTo="{{ next }}" />
+      <form onsubmit.prevent="{{ submit() }}">
+        <label for="email" class="tx-label">Email</label>
+        <input id="email" name="email" type="email" autocomplete="email" class="tx-input" bind:value="{{ email }}" required />
+        <div class="mt-4 flex items-baseline justify-between">
+          <label for="password" class="tx-label">Password</label>
+          <a href="/forgot-password" class="tx-link text-[13px]">Forgot it?</a>
+        </div>
+        <input id="password" name="password" type="password" autocomplete="current-password" class="tx-input" bind:value="{{ password }}" required />
+        <label class="mt-4 flex items-center gap-2 text-sm text-soft">
+          <input type="checkbox" bind:checked="{{ remember }}" /> Keep me signed in
+        </label>
+        <button type="submit" class="tx-btn tx-btn-primary tx-btn-block mt-5" disabled="{{ submitting }}">{{ submitting ? "Logging in…" : "Log in" }}</button>
+      </form>
+      <p class="mt-6 text-center text-sm text-muted">New here? <a href="{{ `/register?next=${encodeURIComponent(next)}` }}" class="tx-link">Create an account</a></p>
+{{/if}}
+    </div>
+  </div>

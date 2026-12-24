@@ -9,12 +9,15 @@
  */
 
 import { randomBytes } from "node:crypto";
-import { createRateLimiter, getStore } from "@tylix/core";
+import { createRateLimiter, getStore, renderStatusPage } from "@tylix/core";
 import type { TylixRequest, TylixResponse } from "@tylix/core";
 import { User } from "../models/User.js";
 import { AuthSession } from "../models/AuthSession.js";
 import { PasswordReset } from "../models/PasswordReset.js";
 import { OAuthAccount } from "../models/OAuthAccount.js";
+import { AuthEvent } from "../models/AuthEvent.js";
+import { Passkey } from "../models/Passkey.js";
+import { TwoFactor } from "../models/TwoFactor.js";
 import {
     createAuth,
     modelAdapter,
@@ -27,13 +30,20 @@ import {
     setSessionGuard,
     ACCESS_TOKEN_COOKIE,
     REFRESH_TOKEN_COOKIE,
+    createActivity,
+    createMagicLinks,
+    createPasskeys,
+    createTwoFactor,
     createOAuth,
     google,
     github,
+    oidc,
+    apple,
+    formPostRedirect,
     OAuthError,
 } from "@tylix/auth";
-import type { Auth, OAuth, OAuthProfile, OAuthProvider } from "@tylix/auth";
-import { sendVerificationEmail, sendPasswordResetEmail } from "../mail/mailer.js";
+import type { Activity, ActivityEvent, Auth, MagicLinks, OAuth, OAuthProfile, OAuthProvider, PasskeyResponse, Passkeys, TwoFactorSignIn } from "@tylix/auth";
+import { sendMagicLinkEmail, sendPasswordResetEmail, sendSecurityNotice, sendVerificationEmail } from "../mail/mailer.js";
 import {
     validateRegister,
     validateLogin,
@@ -64,6 +74,10 @@ const forgotEmailLimiter = createRateLimiter({ name: "forgot-password-email", ma
 const resendIpLimiter = createRateLimiter({ name: "resend-verification-ip", max: 10, windowMs: 15 * 60 * 1000, store: "shared" });
 const resendEmailLimiter = createRateLimiter({ name: "resend-verification-email", max: 3, windowMs: 60 * 60 * 1000, store: "shared" });
 const changePasswordLimiter = createRateLimiter({ name: "change-password", max: 10, windowMs: 15 * 60 * 1000, store: "shared" });
+const magicIpLimiter = createRateLimiter({ name: "magic-link-ip", max: 10, windowMs: 15 * 60 * 1000, store: "shared" });
+const magicEmailLimiter = createRateLimiter({ name: "magic-link-email", max: 5, windowMs: 60 * 60 * 1000, store: "shared" });
+const magicUseLimiter = createRateLimiter({ name: "magic-link-use", max: 30, windowMs: 15 * 60 * 1000, store: "shared" });
+const passkeyLimiter = createRateLimiter({ name: "passkey-login", max: 30, windowMs: 15 * 60 * 1000, store: "shared" });
 const oauthLimiter = createRateLimiter({ name: "oauth-callback", max: 30, windowMs: 15 * 60 * 1000, store: "shared" });
 
 // Social sign-in ("Continue with Google / GitHub"). A provider is on once
@@ -74,11 +88,34 @@ const oauthLimiter = createRateLimiter({ name: "oauth-callback", max: 30, window
 // Add another provider (discord, gitlab, microsoft from @tylix/auth, or
 // your own oauthProvider()) by adding a row here and a button on the
 // login and register pages.
+//   Any OpenID Connect provider (Okta, Auth0, Keycloak, Entra ID, ...):
+//     OIDC_ISSUER, OIDC_CLIENT_ID, OIDC_CLIENT_SECRET, and OIDC_NAME for
+//     the button. OIDC_TRUST_EMAIL=true for a provider that doesn't say
+//     whether an address is verified and where people can't pick their own.
+//   Apple: APPLE_CLIENT_ID (the Services ID), APPLE_TEAM_ID, APPLE_KEY_ID,
+//     APPLE_PRIVATE_KEY (the .p8 file's text, with \n for line ends).
 type ProviderFactory = (options: { clientId: string; clientSecret: string; redirectUri: string }) => OAuthProvider;
 
-const OAUTH_PROVIDERS: Record<string, { name: string; env: string; create: ProviderFactory }> = {
+const OAUTH_PROVIDERS: Record<string, { name: string; env: string; secret?: string; create: ProviderFactory }> = {
     google: { name: "Google", env: "GOOGLE", create: google },
     github: { name: "GitHub", env: "GITHUB", create: github },
+    ...(process.env.OIDC_ISSUER && {
+        oidc: {
+            name: process.env.OIDC_NAME || "Single sign-on",
+            env: "OIDC",
+            create: (options: Parameters<ProviderFactory>[0]) =>
+                oidc({ ...options, issuer: process.env.OIDC_ISSUER!, trustEmail: process.env.OIDC_TRUST_EMAIL === "true" }),
+        },
+    }),
+    ...(process.env.APPLE_CLIENT_ID && {
+        apple: {
+            name: "Apple",
+            env: "APPLE",
+            secret: "PRIVATE_KEY",
+            create: ({ clientId, clientSecret, redirectUri }: Parameters<ProviderFactory>[0]) =>
+                apple({ clientId, privateKey: clientSecret, redirectUri, teamId: process.env.APPLE_TEAM_ID ?? "", keyId: process.env.APPLE_KEY_ID ?? "" }),
+        },
+    }),
 };
 
 // Emails are case-insensitive: always compare and store them trimmed and lowercased.
@@ -120,6 +157,11 @@ function backToLogin(res: TylixResponse, code: string, cookies: string[] = []) {
     redirect(res, `/login?error=${encodeURIComponent(code)}`, cookies);
 }
 
+// The login page's second step, for a sign-in that came by a link or a provider.
+function askForCode(returnTo: string): string {
+    return `/login?two_factor=1&next=${encodeURIComponent(returnTo)}`;
+}
+
 // Accounts created through a provider get a random password nobody
 // knows. "Forgot password" sets a real one if the user wants it.
 function unusablePassword(): string {
@@ -135,14 +177,22 @@ interface AuthControllerOptions {
     appUrl?: string;
 }
 
+// Whether a person's browser asked (a link or a form), not code.
+function fromBrowser(req: TylixRequest): boolean {
+    return String(req.headers.accept ?? "").includes("text/html");
+}
+
 export class AuthController {
     mailConfig: unknown;
     checkBreachedPasswords: boolean;
     auth: Auth;
     oauth: OAuth;
+    activity: Activity;
+    magicLinks: MagicLinks;
+    twoFactor: TwoFactorSignIn;
     appUrl: string | undefined;
 
-    constructor({ secret, tokenExpiresInSeconds, mailConfig, checkBreachedPasswords = false, appUrl }: AuthControllerOptions) {
+    constructor({ secret, tokenExpiresInSeconds, mailConfig, checkBreachedPasswords = true, appUrl }: AuthControllerOptions) {
         this.mailConfig = mailConfig;
         this.appUrl = appUrl ?? process.env.APP_URL;
         this.checkBreachedPasswords = checkBreachedPasswords;
@@ -179,6 +229,27 @@ export class AuthController {
         // session still exists: logout and password resets apply at once.
         setSessionGuard((claims) => this.auth.isSessionActive(claims.sid, claims.uid));
 
+        // Sign-ins, password changes and so on, in auth_events. onEvent runs
+        // for each one: send your own alerts from it.
+        this.activity = createActivity({
+            model: AuthEvent,
+            trustProxy: this.auth.options.trustProxy,
+            // onEvent: (event) => {},
+        });
+
+        this.magicLinks = createMagicLinks({ tokens: this.auth.tokens, store: sharedStore });
+
+        // The second step: codes from an authenticator app.
+        this.twoFactor = createTwoFactor({
+            model: TwoFactor,
+            tokens: this.auth.tokens,
+            sealer: this.auth.sealer,
+            store: sharedStore,
+            // The name people see in their app.
+            issuer: process.env.APP_NAME || new URL(this.appUrl || "http://localhost").hostname,
+            trustProxy: this.auth.options.trustProxy,
+        });
+
         // PKCE, a sealed state cookie and same-site return paths; see
         // createOAuth in @tylix/auth.
         this.oauth = createOAuth({ sealer: this.auth.sealer, trustProxy: this.auth.options.trustProxy });
@@ -190,6 +261,31 @@ export class AuthController {
             breached: this.checkBreachedPasswords,
         });
         return ok ? null : errors;
+    }
+
+    // Someone proved who they are with a password, a link or a provider.
+    // Signs them in, or, when their account has two-factor sign-in, starts
+    // waiting for the code (twoFactorChallenge below).
+    async signIn(req: TylixRequest, user: { id: number; email: string; password: string }, method: string, { persistent = true } = {}) {
+        const cookies = await this.twoFactor.begin(req, user, { method, persistent });
+        if (cookies) return { cookies, twoFactor: true };
+        return { cookies: await this.startSession(req, user, method, { persistent }), twoFactor: false };
+    }
+
+    // Starts a session for someone who proved who they are, whichever way,
+    // and tells them when the browser is new to their account.
+    async startSession(req: TylixRequest, user: { id: number; email: string }, method: string, { persistent = true } = {}) {
+        const { cookies } = await this.auth.signIn(req, user.id, { persistent });
+        const signedIn = await this.activity.signedIn(req, user.id, method);
+        if (signedIn.newDevice) {
+            this.notify(user, "New sign-in to your account", "Someone signed in to your account from a browser we haven't seen before.", signedIn.event);
+        }
+        return [...cookies, ...signedIn.cookies];
+    }
+
+    // Not awaited: a slow mail server must not hold up the answer.
+    notify(user: { id: number; email: string }, title: string, message: string, event: ActivityEvent) {
+        sendSecurityNotice(user, { title, message, event }, this.mailConfig).catch((err: unknown) => console.error("Security email failed:", err));
     }
 
     async register(req: TylixRequest, res: TylixResponse) {
@@ -223,6 +319,7 @@ export class AuthController {
         }
 
         await this.sendVerification(user);
+        await this.activity.record(req, "account.registered", { userId: user.id });
 
         return res.status(201).json({
             user: User.toSafeObject(user),
@@ -256,8 +353,11 @@ export class AuthController {
         const passwordMatches = await verifyPassword(req.body.password as string, user?.password ?? null);
         if (!user || !passwordMatches) {
             await loginThrottle.fail(attempt);
+            await this.activity.record(req, "login.failed", { userId: user?.id, method: "password" });
             return res.status(401).json({ error: "Invalid email or password." });
         }
+
+        await loginThrottle.succeed(attempt);
 
         if (!User.isEmailVerified(user)) {
             return res.status(403).json({
@@ -266,18 +366,17 @@ export class AuthController {
             });
         }
 
-        await loginThrottle.succeed(attempt);
-
         // Old-format or weaker hashes are upgraded while we have the password.
+        let account = user;
         if (needsRehash(user.password)) {
             await User.updatePassword(user.id, req.body.password as string);
+            account = (await User.find(user.id)) ?? user;
         }
 
         // "Remember me" unticked -> the cookies end with the browser session.
-        const { cookies } = await this.auth.signIn(req, user.id, { persistent: req.body.remember !== false });
+        const { cookies, twoFactor } = await this.signIn(req, account, "password", { persistent: req.body.remember !== false });
         applyCookies(res, cookies);
-
-        return res.json({ user: User.toSafeObject(user) });
+        return res.json(twoFactor ? { twoFactor: true } : { user: User.toSafeObject(user) });
     }
 
     async refresh(req: TylixRequest, res: TylixResponse) {
@@ -298,6 +397,7 @@ export class AuthController {
     // Ends every session of the signed-in user, on every device.
     async logoutAll(req: TylixRequest, res: TylixResponse) {
         await this.auth.revokeAllSessions(currentUser(req).userId);
+        await this.activity.record(req, "sessions.revoked", { userId: currentUser(req).userId });
         applyCookies(res, this.auth.clearCookies(req));
         return res.status(204).send();
     }
@@ -325,8 +425,14 @@ export class AuthController {
             return res.status(404).json({ error: "Session not found." });
         }
         await this.auth.revokeSession(id);
+        await this.activity.record(req, "session.revoked", { userId: currentUser(req).userId });
         if (id === currentUser(req).sid) applyCookies(res, this.auth.clearCookies(req));
         return res.status(204).send();
+    }
+
+    // Recent activity on the signed-in user's account, newest first.
+    async recentActivity(req: TylixRequest, res: TylixResponse) {
+        return res.json({ events: await this.activity.list(currentUser(req).userId) });
     }
 
     async me(req: TylixRequest, res: TylixResponse) {
@@ -439,7 +545,12 @@ export class AuthController {
         // Resetting the password ends every session, in case the reset was
         // triggered because the account was compromised.
         await this.auth.revokeAllSessions(user.id);
+        // For the same reason, passkeys go too: someone else may have added
+        // one. People add theirs again after signing in.
+        for (const passkey of await Passkey.forUser(user.id)) await Passkey.delete(passkey.id);
         applyCookies(res, this.auth.clearCookies(req));
+        const event = await this.activity.record(req, "password.reset", { userId: user.id });
+        this.notify(user, "Your password was changed", "The password of your account was reset with a link sent to this address. Every device was signed out.", event);
 
         return res.json({ ok: true, message: "Password updated. Please log in again." });
     }
@@ -467,7 +578,277 @@ export class AuthController {
 
         await User.updatePassword(user.id, req.body.password as string);
         await this.auth.revokeAllSessions(user.id, { exceptSessionId: currentUser(req).sid });
+        const event = await this.activity.record(req, "password.changed", { userId: user.id });
+        this.notify(user, "Your password was changed", "The password of your account was changed. Other devices were signed out.", event);
         return res.json({ ok: true, message: "Password changed. You have been signed out on other devices." });
+    }
+
+    // --- Sign-in links ----------------------------------------------------
+
+    // POST /api/auth/magic-link { email, returnTo? }: mails a link that
+    // signs in without a password, once, for 15 minutes.
+    async magicLink(req: TylixRequest, res: TylixResponse) {
+        const ipLimit = await magicIpLimiter(clientIp(req));
+        if (!ipLimit.allowed) return tooMany(res, ipLimit.retryAfterSeconds);
+
+        const result = validateForgotPassword(req.body);
+        if (!result.valid) {
+            return res.status(422).json({ errors: result.errors });
+        }
+
+        const email = normalizeEmail(req.body.email);
+        const emailLimit = await magicEmailLimiter(email);
+        const user = await User.findByEmail(email);
+        if (user && emailLimit.allowed) {
+            // Not awaited, for the same reason as in forgotPassword.
+            this.magicLinks
+                .issue(user, { returnTo: typeof req.body.returnTo === "string" ? req.body.returnTo : "/dashboard" })
+                .then((token) => sendMagicLinkEmail(user, token, this.mailConfig))
+                .catch((err: unknown) => console.error("Sign-in link email failed:", err));
+        }
+        return res.json({ ok: true, message: "If that email is registered, a sign-in link has been sent." });
+    }
+
+    // The user a sign-in link is for, while it works.
+    async magicLinkUser(token: unknown) {
+        const link = await this.magicLinks.read(token);
+        const user = link ? await User.find(link.userId as number) : null;
+        return link && user && (await link.matches(user)) ? { user, returnTo: link.returnTo } : null;
+    }
+
+    // GET /api/auth/magic-link?token=...: the link in the email. It only
+    // shows a button, because mail programs open links to check them.
+    async showMagicLink(req: TylixRequest, res: TylixResponse) {
+        const token = req.query.token;
+        const found = await this.magicLinkUser(token);
+        res.setHeader("Cache-Control", "no-store");
+        if (!fromBrowser(req)) {
+            if (!found) return res.status(400).json({ error: "Invalid or expired sign-in link." });
+            return res.json({ ok: true });
+        }
+        res.statusCode = found ? 200 : 400;
+        res.setHeader("Content-Type", "text/html");
+        return res.end(
+            found
+                ? renderStatusPage({
+                      tone: "success",
+                      title: "Sign in",
+                      message: `Continue as ${found.user.email}.`,
+                      form: { label: "Sign in", action: `/api/auth/magic-link/confirm?token=${encodeURIComponent(token as string)}` },
+                      actions: [],
+                  })
+                : renderStatusPage({
+                      title: "This link no longer works",
+                      message: "Sign-in links work once, for 15 minutes. Ask for a new one.",
+                      actions: [{ label: "Log in", href: "/login" }],
+                  }),
+        );
+    }
+
+    // POST /api/auth/magic-link/confirm: the button, or { token } from code.
+    async confirmMagicLink(req: TylixRequest, res: TylixResponse) {
+        const limit = await magicUseLimiter(clientIp(req));
+        if (!limit.allowed) return tooMany(res, limit.retryAfterSeconds);
+
+        const token = req.query.token ?? req.body?.token;
+        const found = await this.magicLinkUser(token);
+        if (!found || !(await this.magicLinks.use(token as string))) {
+            if (fromBrowser(req)) return backToLogin(res, "link_invalid");
+            return res.status(400).json({ error: "Invalid or expired sign-in link." });
+        }
+
+        // The link reached the inbox, which proves the address.
+        await this.claim(found.user);
+        const user = (await User.find(found.user.id)) ?? found.user;
+        const { cookies, twoFactor } = await this.signIn(req, user, "magic-link");
+        if (fromBrowser(req)) return redirect(res, twoFactor ? askForCode(found.returnTo) : found.returnTo, cookies);
+        applyCookies(res, cookies);
+        return res.json(twoFactor ? { twoFactor: true } : { user: User.toSafeObject(user) });
+    }
+
+    // --- Passkeys ---------------------------------------------------------
+
+    // Passkeys belong to the site's host name: APP_URL's, or PASSKEY_RP_ID
+    // to share them between subdomains ("example.com" for app.example.com).
+    passkeysFor(req: TylixRequest): Passkeys {
+        const host = String(req.headers.host ?? "localhost:3000");
+        const site = new URL(this.appUrl || `http://${host}`);
+        const rpId = process.env.PASSKEY_RP_ID || site.hostname;
+        const origins = [site.origin];
+        // The dev server may run on another port than APP_URL says.
+        if (process.env.NODE_ENV !== "production") origins.push(`http://${host}`);
+        return createPasskeys({
+            sealer: this.auth.sealer,
+            store: sharedStore,
+            rpId,
+            rpName: process.env.APP_NAME || rpId,
+            origins,
+            trustProxy: this.auth.options.trustProxy,
+        });
+    }
+
+    async passkeys(req: TylixRequest, res: TylixResponse) {
+        const list = await Passkey.forUser(currentUser(req).userId);
+        return res.json({ passkeys: list.map((passkey) => Passkey.toSafeObject(passkey)) });
+    }
+
+    // POST /api/auth/passkeys/options: for navigator.credentials.create().
+    async passkeyOptions(req: TylixRequest, res: TylixResponse) {
+        const user = await User.find(currentUser(req).userId);
+        if (!user) return res.status(404).json({ error: "User not found." });
+        const exclude = (await Passkey.forUser(user.id)).map((p) => ({ id: p.credential_id, transports: p.transports?.split(",").filter(Boolean) }));
+        const { options, cookies } = await this.passkeysFor(req).startRegistration(req, user, { exclude });
+        applyCookies(res, cookies);
+        return res.json({ publicKey: options });
+    }
+
+    // POST /api/auth/passkeys { credential, name? }: what the device answered.
+    async addPasskey(req: TylixRequest, res: TylixResponse) {
+        const user = await User.find(currentUser(req).userId);
+        if (!user) return res.status(404).json({ error: "User not found." });
+        const { ok, credential, error, cookies } = await this.passkeysFor(req).finishRegistration(req, user, req.body?.credential as PasskeyResponse);
+        applyCookies(res, cookies);
+        if (!ok || !credential) {
+            console.warn(`[auth] A passkey was refused (${error}).`);
+            return res.status(400).json({ error: "This passkey couldn't be added. Please try again." });
+        }
+        if (await Passkey.findByCredential(credential.id)) {
+            return res.status(409).json({ error: "This passkey is already in use." });
+        }
+        const name = String(req.body.name ?? "").trim().slice(0, 100) || "Passkey";
+        const passkey = await Passkey.add(user.id, credential, name);
+        const event = await this.activity.record(req, "passkey.added", { userId: user.id });
+        this.notify(user, "A passkey was added to your account", "Your account can now be opened with a new passkey.", event);
+        return res.status(201).json({ passkey: Passkey.toSafeObject(passkey) });
+    }
+
+    async removePasskey(req: TylixRequest, res: TylixResponse) {
+        // Only the user's own; someone else's id looks unknown.
+        const own = await Passkey.forUser(currentUser(req).userId);
+        const passkey = own.find((p) => String(p.id) === String(req.params.id));
+        if (!passkey) return res.status(404).json({ error: "Passkey not found." });
+        await Passkey.delete(passkey.id);
+        await this.activity.record(req, "passkey.removed", { userId: currentUser(req).userId });
+        return res.status(204).send();
+    }
+
+    // POST /api/auth/passkey/options: for navigator.credentials.get(), signed out.
+    async passkeyLoginOptions(req: TylixRequest, res: TylixResponse) {
+        const { options, cookies } = await this.passkeysFor(req).startLogin(req);
+        applyCookies(res, cookies);
+        return res.json({ publicKey: options });
+    }
+
+    // POST /api/auth/passkey/login { credential, remember? }
+    async passkeyLogin(req: TylixRequest, res: TylixResponse) {
+        const limit = await passkeyLimiter(clientIp(req));
+        if (!limit.allowed) return tooMany(res, limit.retryAfterSeconds);
+
+        const { ok, credential, signCount, error, cookies } = await this.passkeysFor(req).finishLogin(req, req.body?.credential as PasskeyResponse, async (id) => {
+            const passkey = await Passkey.findByCredential(id);
+            return passkey && { publicKey: passkey.public_key, signCount: Number(passkey.sign_count), passkey };
+        });
+        applyCookies(res, cookies);
+        const user = credential ? await User.find(credential.passkey.user_id) : null;
+        if (!ok || !credential || !user) {
+            console.warn(`[auth] A passkey sign-in was refused (${error ?? "no user"}).`);
+            await this.activity.record(req, "login.failed", { userId: user?.id, method: "passkey" });
+            return res.status(401).json({ error: "This passkey isn't recognised." });
+        }
+        await Passkey.used(credential.passkey.id, signCount ?? 0);
+        applyCookies(res, await this.startSession(req, user, "passkey", { persistent: req.body.remember !== false }));
+        return res.json({ user: User.toSafeObject(user) });
+    }
+
+    // --- Two-factor sign-in -----------------------------------------------
+
+    // GET /api/auth/two-factor: whether the signed-in user has it on.
+    async twoFactorStatus(req: TylixRequest, res: TylixResponse) {
+        return res.json(await this.twoFactor.status(currentUser(req).userId));
+    }
+
+    // POST /api/auth/two-factor { password }: a secret for the authenticator
+    // app. Nothing changes until twoFactorConfirm gets a code from it.
+    async twoFactorSetup(req: TylixRequest, res: TylixResponse) {
+        const limit = await changePasswordLimiter(String(currentUser(req).userId));
+        if (!limit.allowed) return tooMany(res, limit.retryAfterSeconds);
+
+        const user = await User.find(currentUser(req).userId);
+        if (!user || !(await verifyPassword(String(req.body?.password ?? ""), user.password))) {
+            return res.status(422).json({ errors: { password: ["Your current password is incorrect."] } });
+        }
+        const setup = await this.twoFactor.setup(user);
+        if (!setup) return res.status(409).json({ error: "Two-factor sign-in is already on." });
+        res.setHeader("Cache-Control", "no-store");
+        return res.json(setup);
+    }
+
+    // POST /api/auth/two-factor/confirm { code }: turns it on. The recovery
+    // codes are shown this once.
+    async twoFactorConfirm(req: TylixRequest, res: TylixResponse) {
+        const result = await this.twoFactor.confirm(currentUser(req).userId, req.body?.code);
+        if (!result.ok) return this.wrongCode(res, result);
+        await this.twoFactorChanged(req, "two-factor.enabled", "Two-factor sign-in is on", "Signing in to your account now also needs a code from your authenticator app.");
+        res.setHeader("Cache-Control", "no-store");
+        return res.json({ ok: true, recoveryCodes: result.recoveryCodes });
+    }
+
+    // POST /api/auth/two-factor/recovery-codes { code }: new ones; the old stop working.
+    async twoFactorRecoveryCodes(req: TylixRequest, res: TylixResponse) {
+        const result = await this.twoFactor.check(currentUser(req).userId, req.body?.code);
+        if (!result.ok) return this.wrongCode(res, result);
+        const recoveryCodes = await this.twoFactor.newRecoveryCodes(currentUser(req).userId);
+        await this.twoFactorChanged(req, "two-factor.recovery-codes", "New recovery codes were made", "The earlier recovery codes of your account no longer work.");
+        res.setHeader("Cache-Control", "no-store");
+        return res.json({ recoveryCodes });
+    }
+
+    // POST /api/auth/two-factor/disable { code }
+    async twoFactorDisable(req: TylixRequest, res: TylixResponse) {
+        const result = await this.twoFactor.check(currentUser(req).userId, req.body?.code);
+        if (!result.ok) return this.wrongCode(res, result);
+        await this.twoFactor.disable(currentUser(req).userId);
+        await this.twoFactorChanged(req, "two-factor.disabled", "Two-factor sign-in is off", "Signing in to your account no longer needs a code from your authenticator app.");
+        return res.json({ ok: true });
+    }
+
+    // POST /api/auth/two-factor/challenge { code }: the second step of a
+    // sign-in that login, a link or a provider began in this browser.
+    async twoFactorChallenge(req: TylixRequest, res: TylixResponse) {
+        const pending = await this.twoFactor.pending(req);
+        const user = pending ? await User.find(pending.userId as number) : null;
+        if (!pending || !user || !(await pending.matches(user))) {
+            applyCookies(res, this.twoFactor.clearCookies(req));
+            return res.status(400).json({ error: "This sign-in has expired. Log in again.", code: "TWO_FACTOR_EXPIRED" });
+        }
+
+        const result = await this.twoFactor.check(user.id, req.body?.code);
+        if (!result.ok) {
+            const event = await this.activity.record(req, "login.failed", { userId: user.id, method: "two-factor" });
+            if (result.lastTry) {
+                this.notify(user, "Wrong codes for your account", "Someone got past the first step of signing in to your account, then entered several wrong codes. If it wasn't you, change your password.", event);
+            }
+            return this.wrongCode(res, result);
+        }
+
+        if (result.recovery) {
+            const event = await this.activity.record(req, "two-factor.recovery-used", { userId: user.id });
+            this.notify(user, "A recovery code was used", `Someone signed in to your account with a recovery code. ${result.recoveryCodesLeft} left.`, event);
+        }
+        const cookies = await this.startSession(req, user, pending.method, { persistent: pending.persistent });
+        applyCookies(res, [...this.twoFactor.clearCookies(req), ...cookies]);
+        return res.json({ user: User.toSafeObject(user) });
+    }
+
+    wrongCode(res: TylixResponse, result: { retryAfterSeconds?: number }) {
+        if (result.retryAfterSeconds) return tooMany(res, result.retryAfterSeconds, "Too many wrong codes.");
+        return res.status(422).json({ errors: { code: ["This code is wrong or was used already."] } });
+    }
+
+    async twoFactorChanged(req: TylixRequest, type: string, title: string, message: string) {
+        const event = await this.activity.record(req, type, { userId: currentUser(req).userId });
+        const user = await User.find(currentUser(req).userId);
+        if (user) this.notify(user, title, message, event);
     }
 
     // --- Social sign-in -------------------------------------------------
@@ -479,7 +860,7 @@ export class AuthController {
             providers: Object.entries(OAUTH_PROVIDERS).map(([id, p]) => ({
                 id,
                 name: p.name,
-                enabled: Boolean(process.env[`${p.env}_CLIENT_ID`] && process.env[`${p.env}_CLIENT_SECRET`]),
+                enabled: Boolean(process.env[`${p.env}_CLIENT_ID`] && process.env[`${p.env}_${p.secret ?? "CLIENT_SECRET"}`]),
             })),
         });
     }
@@ -487,27 +868,39 @@ export class AuthController {
     oauthProviderFor(req: TylixRequest, id: string): { provider?: OAuthProvider; name?: string; error?: string } {
         const entry = Object.hasOwn(OAUTH_PROVIDERS, id) ? OAUTH_PROVIDERS[id] : null;
         if (!entry) return { error: "oauth_unknown" };
+        const secretName = `${entry.env}_${entry.secret ?? "CLIENT_SECRET"}`;
         const clientId = process.env[`${entry.env}_CLIENT_ID`];
-        const clientSecret = process.env[`${entry.env}_CLIENT_SECRET`];
+        const clientSecret = process.env[secretName];
         const base = (this.appUrl || `http://${req.headers.host ?? "localhost:3000"}`).replace(/\/$/, "");
         const redirectUri = `${base}/api/auth/oauth/${id}/callback`;
         if (!clientId || !clientSecret) {
             console.warn(
-                `[auth] ${entry.name} sign-in isn't configured. Set ${entry.env}_CLIENT_ID and ${entry.env}_CLIENT_SECRET in .env, ` +
+                `[auth] ${entry.name} sign-in isn't configured. Set ${entry.env}_CLIENT_ID and ${secretName} in .env, ` +
                     `and register ${redirectUri} as the callback URL with ${entry.name}.`,
             );
             return { error: "oauth_unavailable" };
         }
-        return { provider: entry.create({ clientId, clientSecret, redirectUri }), name: entry.name };
+        try {
+            return { provider: entry.create({ clientId, clientSecret, redirectUri }), name: entry.name };
+        } catch (err) {
+            console.warn(`[auth] ${entry.name} sign-in isn't configured: ${(err as Error).message}`);
+            return { error: "oauth_unavailable" };
+        }
     }
 
     // GET /api/auth/oauth/:provider -> the provider's consent screen.
     async oauthStart(req: TylixRequest, res: TylixResponse) {
-        const { provider, error } = this.oauthProviderFor(req, String(req.params.provider ?? ""));
+        const { provider, name, error } = this.oauthProviderFor(req, String(req.params.provider ?? ""));
         if (!provider) return backToLogin(res, error!);
         const returnTo = typeof req.query.returnTo === "string" ? req.query.returnTo : "/dashboard";
-        const { url, cookies } = await this.oauth.start(provider, req, { returnTo });
-        return redirect(res, url, cookies);
+        try {
+            const { url, cookies } = await this.oauth.start(provider, req, { returnTo });
+            return redirect(res, url, cookies);
+        } catch (err) {
+            if (!(err instanceof OAuthError)) throw err;
+            console.warn(`[auth] ${name} sign-in failed (${err.code}): ${err.message}`);
+            return backToLogin(res, "oauth_failed");
+        }
     }
 
     // GET /api/auth/oauth/:provider/callback: the provider sends the user
@@ -533,13 +926,34 @@ export class AuthController {
         const { user, error: problem } = await this.userForOAuthProfile(result.profile);
         if (!user) return backToLogin(res, problem!, result.cookies);
 
-        const { cookies } = await this.auth.signIn(req, user.id, { persistent: true });
-        return redirect(res, result.returnTo, [...result.cookies, ...cookies]);
+        const { cookies, twoFactor } = await this.signIn(req, user, result.profile.provider);
+        return redirect(res, twoFactor ? askForCode(result.returnTo) : result.returnTo, [...result.cookies, ...cookies]);
+    }
+
+    // POST /api/auth/oauth/:provider/callback: Apple answers with a form.
+    // The browser is sent on to the callback above, with the state cookie.
+    async oauthFormCallback(req: TylixRequest, res: TylixResponse) {
+        const provider = encodeURIComponent(String(req.params.provider ?? ""));
+        res.setHeader("Cache-Control", "no-store");
+        res.setHeader("Location", formPostRedirect(`/api/auth/oauth/${provider}/callback`, req.rawBody));
+        res.statusCode = 303;
+        res.end();
+    }
+
+    // An unverified account with this address may have been opened by
+    // someone else, waiting for the real owner to use it. The owner, now
+    // proven, takes it over: that password and every session of the account
+    // stop working.
+    async claim(user: NonNullable<Parameters<typeof User.isEmailVerified>[0]>) {
+        if (User.isEmailVerified(user)) return;
+        await User.updatePassword(user.id, unusablePassword());
+        await this.auth.revokeAllSessions(user.id);
+        await User.markEmailVerified(user.id);
     }
 
     // The user a provider profile belongs to: the linked account, else the
     // account with the same (provider-verified) email, else a new one.
-    async userForOAuthProfile(profile: OAuthProfile): Promise<{ user?: { id: number }; error?: string }> {
+    async userForOAuthProfile(profile: OAuthProfile): Promise<{ user?: { id: number; email: string; password: string }; error?: string }> {
         const linked = await OAuthAccount.findFor(profile.provider, profile.id);
         if (linked) {
             const user = await User.find(linked.user_id);
@@ -555,15 +969,7 @@ export class AuthController {
         if (!profile.emailVerified) return { error: "oauth_email_unverified" };
 
         let user = await User.findByEmail(email);
-        if (user && !User.isEmailVerified(user)) {
-            // An unverified account with this address may have been opened
-            // by someone else, waiting for the real owner to link it. The
-            // owner, now proven, takes it over: that password and every
-            // session of the account stop working.
-            await User.updatePassword(user.id, unusablePassword());
-            await this.auth.revokeAllSessions(user.id);
-            await User.markEmailVerified(user.id);
-        }
+        if (user) await this.claim(user);
         if (!user) {
             user = await User.create({
                 name: profile.name || email.split("@")[0],

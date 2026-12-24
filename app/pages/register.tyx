@@ -1,0 +1,90 @@
+page Register
+
+import { IconMail } from "tylix-icons"
+import OAuthButtons from "./components/OAuthButtons"
+
+title "Create an account · Tylix"
+
+head
+  <meta name="robots" content="noindex">
+
+uses
+  Auth
+
+state
+  name: ""
+  email: ""
+  password: ""
+  errors: {}
+  error: ""
+  submitting: false
+  registered: false
+  next: "/forum"
+
+action
+  async submit() {
+    if this.submitting {
+      return null
+    }
+    this.errors = {}
+    this.error = ""
+    this.submitting = true
+    const result = await useApi("/api/register", {
+      method: "POST",
+      body: { name: this.name.trim(), email: this.email, password: this.password }
+    })
+    this.submitting = false
+    if result.ok {
+      this.registered = true
+    } else if result.data?.errors {
+      this.errors = result.data.errors
+    } else {
+      this.error = result.error
+    }
+  }
+
+onMount
+  {
+    this.next = Auth.nextPage()
+  }
+
+template
+  <div class="tx-container py-16 sm:py-20">
+    <div class="mx-auto w-full max-w-[25rem]">
+{{#if registered}}
+      <IconMail class="w-8 h-8 text-link" />
+      <h1 class="mt-5 text-2xl font-semibold tracking-tight text-ink">Check your email</h1>
+      <p class="mt-2 text-[15px] leading-relaxed text-muted">We sent a link to <strong class="font-medium text-ink">{{ email }}</strong>. Open it to verify your address, then log in.</p>
+      <a href="{{ `/login?next=${encodeURIComponent(next)}` }}" class="tx-btn tx-btn-primary tx-btn-block mt-7">Go to login</a>
+{{#else}}
+      <h1 class="text-2xl font-semibold tracking-tight text-ink">Create an account</h1>
+      <p class="mt-2 mb-7 text-sm text-muted">To ask and answer in the Tylix forum.</p>
+{{#if error}}
+      <p role="alert" class="tx-alert tx-alert-error mb-5">{{ error }}</p>
+{{/if}}
+      <OAuthButtons returnTo="{{ next }}" />
+      <form onsubmit.prevent="{{ submit() }}">
+        <label for="name" class="tx-label">Name</label>
+        <input id="name" name="name" type="text" autocomplete="nickname" maxlength="40" class="tx-input" bind:value="{{ name }}" aria-invalid="{{ errors.name ? 'true' : null }}" aria-describedby="name-note" required />
+        <p id="name-note" class="mt-1.5 text-[13px] text-muted">Everyone sees it next to your posts. It can be a nickname.</p>
+{{#if errors.name}}
+        <p class="tx-field-error">{{ errors.name[0] }}</p>
+{{/if}}
+        <label for="email" class="tx-label mt-4">Email</label>
+        <input id="email" name="email" type="email" autocomplete="email" class="tx-input" bind:value="{{ email }}" aria-invalid="{{ errors.email ? 'true' : null }}" required />
+        <p class="mt-1.5 text-[13px] text-muted">Never shown to anyone.</p>
+{{#if errors.email}}
+        <p class="tx-field-error">{{ errors.email[0] }}</p>
+{{/if}}
+        <label for="password" class="tx-label mt-4">Password</label>
+        <input id="password" name="password" type="password" autocomplete="new-password" minlength="8" class="tx-input" bind:value="{{ password }}" aria-invalid="{{ errors.password ? 'true' : null }}" required />
+        <p class="mt-1.5 text-[13px] text-muted">At least 8 characters.</p>
+{{#if errors.password}}
+        <p class="tx-field-error">{{ errors.password[0] }}</p>
+{{/if}}
+        <button type="submit" class="tx-btn tx-btn-primary tx-btn-block mt-5" disabled="{{ submitting }}">{{ submitting ? "Creating your account…" : "Create account" }}</button>
+      </form>
+      <p class="mt-6 text-center text-sm text-muted">Have an account? <a href="{{ `/login?next=${encodeURIComponent(next)}` }}" class="tx-link">Log in</a></p>
+{{/if}}
+    </div>
+  </div>

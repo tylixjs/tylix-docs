@@ -22,6 +22,14 @@ state
     { title: "Mistakes found earlier", text: "Misspelt fields of props, blocks that were never closed, and components that don't exist show in the editor and in tylix check.", href: "/docs/cli#tylix-check" },
     { title: "An editor that knows your app", text: "Typed completion, references, rename and a formatter for .tyx. API calls lead to the route that answers them, also in Rust and Go.", href: "/docs/editor-and-devtools#vs-code" }
   ]
+  latestFixes: [
+    { title: "Signed in for 30 days", text: "In .tyx apps people were signed out after 15 minutes. useApi renews the session now, and the login page goes on to the page that was asked for.", href: "/docs/pages#calling-the-api" },
+    { title: "Times in UTC", text: "On a server in another time zone, times from MySQL and PostgreSQL were hours off, and a password reset link could have expired when it arrived.", href: "/docs/js/database#dates-and-times" },
+    { title: "Safe HTML in components", text: "sanitizeHtml() and trusted() work in components too. The place stayed empty before.", href: "/docs/security#html-in-a-page" },
+    { title: "Actions as props", text: "A page can give a component an action under any name, and it still runs on the page.", href: "/docs/components#passing-an-action" },
+    { title: "Booleans and dates on SQLite", text: "Post.create({ published: true }) works in a new app. SQLite refused the value.", href: "/docs/js/database#dates-and-times" },
+    { title: "The login page", text: "A prepared ?next= link could lead to another site after logging in. In an existing app you make that change yourself.", href: "/docs/upgrading#the-login-page-in-332" }
+  ]
   previousTabs: [
     { key: "new-32", label: "tylix.config.ts" },
     { key: "new-32-upgrade", label: "terminal" }
@@ -135,7 +143,7 @@ template
         <p class="inline-flex items-center gap-2 font-mono text-[13px] text-muted"><IconSparkles class="w-4 h-4 text-brand dark:text-link" /> Release notes <span class="tx-badge h-5 border-0 bg-brand-soft text-brand dark:text-link">3.3</span></p>
         <h1 class="tx-display mt-6 text-ink">What's new in Tylix 3</h1>
         <p class="tx-lead mt-6 max-w-[40rem]">
-          3.3 adds two-factor sign-in, file uploads, tracing and read replicas, and 3.3.1 fixes security problems. 3.2 brought passkeys and pages that are rendered once. 3.0 gave every Tylix app one router, on Node, Rust and Go. Every @tylix package shares one version.
+          3.3 adds two-factor sign-in, file uploads, tracing and read replicas, and 3.3.1 and 3.3.2 fix security problems and bugs. 3.2 brought passkeys and pages that are rendered once. 3.0 gave every Tylix app one router, on Node, Rust and Go. Every @tylix package shares one version.
         </p>
         <nav class="mt-9 flex flex-wrap items-center gap-2" aria-label="On this page">
           <a href="#v3-3" class="tx-btn tx-btn-primary tx-btn-sm">3.3</a>
@@ -159,8 +167,8 @@ template
             <h2 class="tx-h2 mt-4 text-ink">Two-factor, uploads and traces, on every backend.</h2>
             <p class="tx-lead mt-5">The same on Node, Rust and Go. <strong class="font-semibold text-ink">3.3.1 fixes security problems</strong> in most packages, some of which need no sign-in, so upgrade apps on any older version.</p>
             <div class="mt-8 flex flex-wrap items-center gap-3">
-              <a href="/docs/upgrading#from-32-to-33" class="tx-btn tx-btn-ink tx-btn-sm">Upgrade to 3.3.1 <IconArrowRight class="w-4 h-4" /></a>
-              <a href="/docs/security#security-releases" class="tx-btn tx-btn-outline tx-btn-sm">What 3.3.1 fixes</a>
+              <a href="/docs/upgrading#from-32-to-33" class="tx-btn tx-btn-ink tx-btn-sm">Upgrade to 3.3.2 <IconArrowRight class="w-4 h-4" /></a>
+              <a href="/docs/security#security-releases" class="tx-btn tx-btn-outline tx-btn-sm">Security fixes</a>
             </div>
           </div>
           <div class="lg:col-span-7 min-w-0">
@@ -175,6 +183,13 @@ template
           </a>
 {{/each}}
         </div>
+
+        <h3 id="v3-3-2" class="mt-14 text-xl font-semibold tracking-tight text-ink inline-flex items-center gap-2.5 scroll-mt-20"><IconBug class="w-5 h-5 text-muted" /> Fixed in 3.3.2</h3>
+        <ul class="mt-6 grid md:grid-cols-2 gap-x-10 gap-y-6">
+{{#each f in latestFixes}}
+          <li class="pl-4 border-l-2 border-line text-sm leading-relaxed text-muted"><a href="{{ f.href }}" class="font-semibold text-ink hover:underline underline-offset-2">{{ f.title }}.</a> {{ f.text }}</li>
+{{/each}}
+        </ul>
       </div>
     </section>
 
